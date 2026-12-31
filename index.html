@@ -34,6 +34,7 @@ details{border:1px solid #d8dee8;border-radius:6px;margin:6px 0;padding:6px 10px
 .chip{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;border:1px solid #b9c4d0}
 #status{position:sticky;top:0;z-index:2;padding:8px 20px;background:#fff6d6;border-bottom:1px solid #e5d58a}#status.err{background:#fbdcd8}
 .tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{background:#fff;color:#1f4e79}.tabs button.on{background:#1f4e79;color:#fff}
+table.rt{border-spacing:1px}table.rt th.dd{min-width:22px;width:22px;font-size:10px;padding:1px 0;line-height:1.1}table.rt td.dc{min-width:22px;width:22px;padding:2px 0;font-size:10px;border-radius:2px;background:#f4f6f9}table.rt td.dh{background:#1f4e79;color:#fff;font-weight:600;border-radius:3px;padding:3px 8px}table.rt td.rn{position:sticky;left:0;background:#fff;min-width:170px}table.rt td,table.rt th{font-size:11px}
 th.vh{vertical-align:bottom;width:40px;min-width:40px;padding:2px 0}th.vh div{writing-mode:vertical-rl;transform:rotate(180deg);height:120px;max-height:120px;margin:0 auto;line-height:1.15;text-align:left;white-space:normal;overflow:hidden}
 .attwrap{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;justify-content:center}.attwrap aside{width:300px;max-width:100%;display:flex;flex-direction:column;gap:12px}
 .attwrap label{display:block;font-size:12px;color:#5d6b7a;margin:8px 0 2px}.attwrap select,.attwrap input[type=date],.attwrap input[type=search]{width:100%}.attwrap .two{display:flex;gap:8px}.attwrap .two>div{flex:1;min-width:0}
@@ -453,22 +454,24 @@ const pageStyle=css=>{let s=$('pg');if(!s){s=document.createElement('style');s.i
 ['fpl','fun'].forEach(i=>$(i).onchange=drawFut);
 function roleTable(ppl,typeOk){
   const t0=Math.max(todayT(),PP.t0),d=new Date(t0),e0=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+3,d.getUTCDate()-1),t1=Math.min(e0,PP.t1);
-  if(t1<t0)return '<h2 style="margin:22px 0 4px">Roles with leave over the next 3 months</h2><p class="muted">The loaded roster does not cover the next 3 months.</p>';
-  const mons=[];for(let m=0;m<3;m++){const x=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+m,1));mons.push(x.getUTCFullYear()*12+x.getUTCMonth())}
+  const H='<h2 style="margin:22px 0 4px">Roles with leave over the next 3 months, by department</h2>';
+  if(t1<t0)return H+'<p class="muted">The loaded roster does not cover the next 3 months.</p>';
+  const days=[];for(let t=t0;t<=t1;t+=DAY)days.push(t);
   const R={};
-  for(const p of ppl){const k=p.position||'(no position)';const o=R[k]||(R[k]={pos:k,dept:{},n:0,who:new Set(),days:0,mon:[0,0,0],by:{},perDay:{},rost:0});o.n++;o.dept[p.dept]=1;
-    for(let t=t0;t<=t1;t+=DAY){const c=p.c[Math.round((t-PP.t0)/DAY)];if(!c)continue;if(['DS','NS','OT','SU','LD'].includes(c))o.rost++;
-      if(NOTAWAY.includes(c)||!typeOk(c))continue;o.who.add(p.id||p.name);o.days++;o.by[c]=(o.by[c]||0)+1;o.perDay[t]=(o.perDay[t]||0)+1;
-      const dd=new Date(t),mi=dd.getUTCFullYear()*12+dd.getUTCMonth()-mons[0];if(mi>=0&&mi<3)o.mon[mi]++}}
-  const rows=Object.values(R).filter(o=>o.days).sort((a,b)=>b.days-a.days);
-  const mn=i=>new Date(Date.UTC(Math.floor((mons[i])/12),mons[i]%12,1)).toLocaleDateString('en-AU',{month:'short',year:'2-digit',timeZone:'UTC'});
-  const head='<tr><th class="l">Role</th><th class="l">Department</th><th>Headcount</th><th>People with leave</th><th>Leave days</th><th>'+mn(0)+'</th><th>'+mn(1)+'</th><th>'+mn(2)+'</th><th>Peak off on one day</th><th class="l">Main leave codes</th></tr>';
-  const mx=Math.max(1,...rows.map(o=>o.days));
-  const body=rows.map(o=>{let pk=0,pt=0;for(const t in o.perDay)if(o.perDay[t]>pk){pk=o.perDay[t];pt=+t}
-    const codes=Object.entries(o.by).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([c,n])=>esc(c)+' '+n).join(', ');
-    return '<tr><td class="l"><strong>'+esc(o.pos)+'</strong></td><td class="l">'+esc(Object.keys(o.dept).join(', '))+'</td><td>'+o.n+'</td><td>'+o.who.size+'</td><td class="l"><div style="display:flex;align-items:center;gap:6px"><div style="height:12px;border-radius:3px;background:#4f8fe6;width:'+(o.days/mx*90)+'px"></div><strong>'+o.days+'</strong></div></td>'+o.mon.map(v=>v?tc('#8a9bb0',v):na('·')).join('')+'<td>'+pk+' <span class="muted">('+fmt(pt,{day:'numeric',month:'short'})+')</span></td><td class="l">'+codes+'</td></tr>'}).join('');
-  return '<h2 style="margin:22px 0 4px">Roles with leave over the next 3 months</h2><div class="muted">'+fmt(t0,{day:'numeric',month:'short',year:'numeric'})+' to '+fmt(t1,{day:'numeric',month:'short',year:'numeric'})+(t1<e0?' (end of the loaded roster)':'')+' · '+rows.length+' roles · leave days are person-days, using the same filters as above</div>'+
-   '<div class="scroll"><table><thead>'+head+'</thead><tbody>'+(body||'<tr><td class="l" colspan="10">No leave on the roster in this period.</td></tr>')+'</tbody></table></div>'}
+  for(const p of ppl){const k=(p.position||'(no position)')+'|'+(p.dept||'');const o=R[k]||(R[k]={pos:p.position||'(no position)',dept:p.dept||'',n:0,tot:0,per:days.map(()=>0)});o.n++;
+    days.forEach((t,j)=>{const c=p.c[Math.round((t-PP.t0)/DAY)];if(c&&!NOTAWAY.includes(c)&&typeOk(c)){o.per[j]++;o.tot++}})}
+  const rows=Object.values(R).filter(o=>o.tot).sort((a,b)=>a.dept.localeCompare(b.dept)||b.tot-a.tot);
+  const mh=[];let i=0;while(i<days.length){const m=new Date(days[i]).getUTCMonth();let j=i;while(j<days.length&&new Date(days[j]).getUTCMonth()===m)j++;
+    mh.push('<th colspan="'+(j-i)+'" class="l" style="border-left:2px solid #fff">'+(j-i<6?'':new Date(days[i]).toLocaleDateString('en-AU',{month:'long',year:'numeric',timeZone:'UTC'}))+'</th>');i=j}
+  const dh=days.map(t=>{const x=new Date(t),w=[0,6].includes(x.getUTCDay());return '<th class="dd" style="'+(w?'background:#e6ebf1':'')+'" title="'+fmt(t,{weekday:'short',day:'numeric',month:'short'})+'">'+x.getUTCDate()+'<br><span style="font-weight:400;color:#8a9bb0">'+'SMTWTFS'[x.getUTCDay()]+'</span></th>'}).join('');
+  let dept='';
+  const body=rows.map(o=>{const hd=o.dept!==dept?(dept=o.dept,'<tr><td class="l dh" colspan="'+(5+days.length)+'">'+esc(o.dept||'(no department)')+'</td></tr>'):'';
+    let pk=0;o.per.forEach(v=>{if(v>pk)pk=v});
+    return hd+'<tr><td class="l rn"><strong>'+esc(o.pos)+'</strong></td><td>'+o.n+'</td><td><strong>'+o.tot+'</strong></td><td>'+pk+'</td><td class="gap"></td>'+
+     o.per.map((v,j)=>{const w=[0,6].includes(new Date(days[j]).getUTCDay());if(!v)return '<td class="dc" style="'+(w?'background:#eef1f5':'')+'"></td>';const f=Math.min(1,v/Math.max(1,o.n)*2+.25);
+       return '<td class="dc" title="'+esc(o.pos)+' · '+fmt(days[j],{weekday:'short',day:'numeric',month:'short'})+': '+v+' off" style="background:rgba(214,69,69,'+f.toFixed(2)+');color:'+(f>.55?'#fff':'#1d2733')+'">'+v+'</td>'}).join('')+'</tr>'}).join('');
+  return H+'<div class="muted">'+fmt(t0,{day:'numeric',month:'short',year:'numeric'})+' to '+fmt(t1,{day:'numeric',month:'short',year:'numeric'})+(t1<e0?' (end of the loaded roster)':'')+' · '+rows.length+' role and department combinations · each cell is the number of people off that day; deeper red means a bigger share of that group</div>'+
+   '<div class="scroll"><table class="rt"><thead><tr><th></th><th></th><th></th><th></th><th></th>'+mh.join('')+'</tr><tr><th class="l">Role</th><th>Head-<br>count</th><th>Leave<br>days</th><th>Peak</th><th class="gap"></th>'+dh+'</tr></thead><tbody>'+(body||'<tr><td class="l" colspan="9">No leave on the roster in this period.</td></tr>')+'</tbody></table></div>'}
 function drawFut(){const box=$('futout');if(!PP){box.innerHTML='<p class="muted">Load the IB1 Roster above to use this report.</p>';return}
   if(!$('fstart').value){const s=Math.min(Math.max(todayT(),PP.t0),PP.t1);$('fstart').value=iso(s);$('fend').value=iso(Math.min(s+27*DAY,PP.t1))}
   let a=parseD($('fstart').value),b=parseD($('fend').value);a=Math.min(Math.max(a,PP.t0),PP.t1);b=Math.min(Math.max(b,a),PP.t1);$('fstart').value=iso(a);$('fend').value=iso(b);

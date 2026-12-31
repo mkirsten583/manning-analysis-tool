@@ -63,8 +63,8 @@ details{border:1px solid #d8dee8;border-radius:6px;margin:6px 0;padding:6px 10px
 </div>
 </div>
 <section id="people" class="noprint" hidden><h2>Roster with names</h2>
-<p class="muted">The two leave reports are about named people, so they read the IB1 Roster with names and IDs. That roster is kept in this browser on this device only. It is never uploaded to Supabase or backed up. Use Remove to clear it.</p>
-<div class="row"><label>IB1 Roster workbook <input type="file" id="pf" accept=".xlsx,.xlsm"></label><button id="pload">Load roster</button><button class="alt" id="pclear" hidden>Remove from this device</button></div><div class="muted" id="pstat"></div></section>
+<p class="muted">The two leave reports are about named people, so they read the IB1 Roster with names and IDs. It is saved in your private Supabase area (your sign-in only, same as the other data) and is separate from the name-free manning data. Loading a new roster replaces the saved one.</p>
+<div class="row"><label>IB1 Roster workbook <input type="file" id="pf" accept=".xlsx,.xlsm"></label><button id="pload">Load roster</button><button class="alt" id="pclear" hidden>Delete saved roster</button></div><div class="muted" id="pstat"></div></section>
 <div id="t-emp" hidden><section class="noprint"><div class="row"><input id="empq" placeholder="Search name, ID or position"><select id="emp" style="max-width:420px"></select><label>12 months ending <input type="date" id="empend"></label><button class="alt" id="emprint">Print / save as PDF</button></div></section><section id="empout"></section></div>
 <div id="t-fut" hidden><section class="noprint"><div class="row"><label>From <input type="date" id="fstart"></label><label>To <input type="date" id="fend"></label><label>Department <select id="fdept"><option value="">All departments</option></select></label><label>Highlight days with at least <input type="number" id="fthr" min="0" style="width:70px" value="0"> off</label></div>
 <div class="row"><label><input type="checkbox" id="fpl" checked> Planned leave</label><label><input type="checkbox" id="fun" checked> Unplanned leave</label><label><input type="checkbox" id="femp" checked> Employees only</label><button class="alt" id="fprint">Print / save as PDF</button></div></section><section id="futout"></section></div>
@@ -395,7 +395,7 @@ $('restore').onchange=()=>run(async()=>{
   for(const r of add){const row={...r};delete row.user_id;must(await db.from('ib_manning_sets').insert(row));}
   $('restore').value='';await loadList($('sets').value||undefined);note(`Restored ${add.length} data set(s).`)});
 
-async function session(s){user=s?.user||null;$('login').hidden=!!user;$('app').hidden=!user;$('out').hidden=!user;if(user)await run(async()=>{await loadList();await msStart()})}
+async function session(s){user=s?.user||null;$('login').hidden=!!user;$('app').hidden=!user;$('out').hidden=!user;if(user)await run(async()=>{await loadList();await msStart();await loadPeople()})}
 $('lf').onsubmit=e=>{e.preventDefault();run(async()=>{const d=must(await db.auth.signInWithPassword({email:$('email').value,password:$('pw').value}));$('pw').value='';say('');setTimeout(()=>session(d.session),0)})};
 $('out').onclick=async()=>{await db.auth.signOut();location.reload()};
 db.auth.getSession().then(r=>session(r.data.session));
@@ -408,12 +408,14 @@ const idbDel=async k=>{const d=await idb();return new Promise((res,rej)=>{const 
 let PP=null; // {start,days,people:[{...,c:[codes]}]}
 const todayT=()=>{const n=new Date();return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())};
 function prep(d){d.people.forEach(p=>p.c=p.codes.split(','));d.t0=parseD(d.start);d.t1=d.t0+(d.days-1)*DAY;return d}
-async function loadPeople(){try{const d=await idbGet('people');PP=d?prep(d):null}catch(e){PP=null}showPeople();}
-function showPeople(){$('pstat').textContent=PP?PP.people.length+' people on the roster, '+fmt(PP.t0,{day:'numeric',month:'short',year:'numeric'})+' to '+fmt(PP.t1,{day:'numeric',month:'short',year:'numeric'})+'. Stored on this device only.':'No roster loaded on this device yet.';
+async function loadPeople(){try{const r=await db.from('ib_roster_people').select('data,roster_file').maybeSingle();if(r.error)throw r.error;PP=r.data?prep(r.data.data):null}catch(e){PP=null;say('Could not load the roster with names: '+(e.message||e)+' (has people-setup.sql been run?)',true)}showPeople();}
+function showPeople(){$('pstat').textContent=PP?PP.people.length+' people on the roster, '+fmt(PP.t0,{day:'numeric',month:'short',year:'numeric'})+' to '+fmt(PP.t1,{day:'numeric',month:'short',year:'numeric'})+'. Saved privately with your sign-in.':'No roster with names saved yet.';
   $('pclear').hidden=!PP;renderEmpList();drawEmp();drawFut();}
 $('pload').onclick=()=>run(async()=>{const f=$('pf').files[0];if(!f)throw new Error('Choose the IB1 Roster workbook first.');
-  say('Reading the roster…');const d=parsePeople(XLSX,await readWb(f,['IB1 Roster']));await idbSet('people',d);PP=prep(d);$('pf').value='';showPeople();say('Roster loaded on this device: '+d.people.length+' people.')});
-$('pclear').onclick=()=>run(async()=>{if(!confirm('Remove the roster with names from this device?'))return;await idbDel('people');PP=null;showPeople();say('Removed.')});
+  say('Reading the roster…');const d=parsePeople(XLSX,await readWb(f,['IB1 Roster']));
+  must(await db.from('ib_roster_people').upsert({user_id:user.id,roster_file:f.name.replace(/^[0-9a-f]{8}-/,''),roster_from:d.start,data:d,updated_at:new Date().toISOString()}));
+  PP=prep(d);$('pf').value='';showPeople();say('Roster saved: '+d.people.length+' people.')});
+$('pclear').onclick=()=>run(async()=>{if(!confirm('Delete the saved roster with names?'))return;must(await db.from('ib_roster_people').delete().eq('user_id',user.id));PP=null;showPeople();say('Deleted.')});
 function tab(t){for(const k of['manning','emp','fut']){$('t-'+k).hidden=k!==t;document.querySelector('[data-t="'+k+'"]').classList.toggle('on',k===t)}
   $('people').hidden=t==='manning';if(t==='manning')render();else{drawEmp();drawFut()}}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
@@ -487,6 +489,5 @@ function drawFut(){const box=$('futout');if(!PP){box.innerHTML='<p class="muted"
    (thr?'<div class="tile" style="--t:#e0a82e"><div class="muted">Days with '+thr+' or more off</div><div class="big">'+over+'</div></div>':'')+'<div class="tile" style="--t:#8a9bb0"><div class="muted">People in this view</div><div class="big">'+ppl.length+'</div></div></div>'+
    '<div class="muted">“Off” counts anyone on leave, injury or other away codes (not RDO, public holidays, light duties or step-ups). Leave codes are in the roster key; planned = AL, LSL, PL, TL etc, unplanned = SL, CL, WC etc. Leave is only as accurate as what has been entered on the roster so far, so far-future days will look light.</div>'+
    '<div class="scroll"><table><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div><p class="muted">CONFIDENTIAL – roster data.</p></div>';}
-loadPeople();
 
 </script></body></html>

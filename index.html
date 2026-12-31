@@ -1060,8 +1060,8 @@ function render() {
     .map(svg => `<div class="sheet">${svg}</div>`).join('');
   
   const warn = [];
-  if (!rep.hasPay) warn.push('no payroll records'); if (!rep.hasSw) warn.push('no gate swipes (hours are estimated)'); if (!rep.hasRoster) warn.push('not on the loaded roster');
-  $('a_warn').textContent = warn.length ? 'This person has ' + warn.join(', ') + '.' : '';
+  if (!rep.hasPay) warn.push('no payroll records'); if (!rep.hasSw) warn.push('no gate swipes, so hours are estimated'); if (!(db.plan && db.plan[emp.id])) warn.push('no entry on the loaded IB1 Roster, so no planned leave is shown');
+  $('a_warn').textContent = warn.length ? 'Note: ' + warn.join('; ') + '.' : '';
 }
 function setPeriod(v) {
   const t = Core.toDate(TODAY), y = t.getUTCFullYear(), m = t.getUTCMonth(); let a, b = TODAY;

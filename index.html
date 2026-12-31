@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Manning Analysis Tool</title>
+<link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#1f4e79">
+<style>
+body{font:14px/1.45 system-ui,sans-serif;margin:0;background:#f4f6f9;color:#1d2733;font-variant-numeric:tabular-nums}
+header{background:#1f4e79;color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center}
+main{max-width:1250px;margin:0 auto;padding:16px}
+section{background:#fff;border:1px solid #d8dee8;border-radius:8px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:16px;color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:3px}h3{font-size:14px;margin:14px 0 6px;color:#1f4e79}
+button{font:inherit;padding:6px 14px;border-radius:5px;border:1px solid #1f4e79;background:#1f4e79;color:#fff;cursor:pointer}
+button.alt{background:#fff;color:#1f4e79}button:disabled{opacity:.45;cursor:default}
+input,select{font:inherit;padding:6px;border:1px solid #b9c4d0;border-radius:5px;box-sizing:border-box}
+table{border-collapse:separate;border-spacing:3px;font-size:13px}
+th{font-weight:600;font-size:12px;text-align:center;padding:2px 4px;white-space:nowrap}th.l,td.l{text-align:left;white-space:nowrap}
+td{text-align:center;padding:4px 3px;border-radius:5px;min-width:34px;line-height:1.2}
+td.c{background:color-mix(in srgb,var(--t) 24%,#fff);border:1px solid color-mix(in srgb,var(--t) 60%,transparent)}
+td.c small{display:block;font-size:10px;font-weight:700}
+td.na{color:#6b7886;background:#eef1f5}td.click{cursor:pointer}td.sel{outline:3px solid #1d2733}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.muted{color:#5d6b7a;font-size:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.tile{background:#fff;border:1px solid #d8dee8;border-top:6px solid var(--t);border-radius:6px;padding:10px 12px}
+.big{font-size:32px;line-height:1.15}
+.bar{height:8px;border-radius:4px;background:#d8dee8;overflow:hidden;margin:4px 0}.bar i{display:block;height:100%;background:var(--t)}
+.scroll{overflow-x:auto}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.card{background:#f8fafc;border:1px solid #d8dee8;border-radius:6px;padding:12px}
+.brow{display:grid;grid-template-columns:minmax(110px,38%) 1fr 70px;gap:8px;align-items:center;margin:4px 0;font-size:12px}
+.stack{display:flex;height:16px}.stack i{display:block;height:100%}
+details{border:1px solid #d8dee8;border-radius:6px;margin:6px 0;padding:6px 10px}summary{cursor:pointer;font-weight:600}
+.key{display:flex;flex-wrap:wrap;gap:14px;margin:6px 0;font-size:12px}
+.key b{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;background:var(--t)}
+.chip{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;border:1px solid #b9c4d0}
+#status{position:sticky;top:0;z-index:2;padding:8px 20px;background:#fff6d6;border-bottom:1px solid #e5d58a}#status.err{background:#fbdcd8}
+[hidden]{display:none!important}
+@media print{header,#status,.noprint,#login,#data,#backup{display:none!important}body{background:#fff}section{border:0;padding:0}main{max-width:none}details{break-inside:avoid}}
+</style></head><body>
+<header><b>Manning Analysis Tool</b><button class="alt" id="out" hidden>Sign out</button></header>
+<div id="status" hidden></div>
+<main>
+<section id="login"><h2>Sign in</h2>
+<form id="lf" class="row"><input id="email" type="email" placeholder="Email" autocomplete="username" required><input id="pw" type="password" placeholder="Password" autocomplete="current-password" required><button>Sign in</button></form>
+<p class="muted">Use your Browser Tools sign-in.</p></section>
+
+<div id="app" hidden>
+<section id="data" class="noprint"><h2>Roster and manning data</h2>
+<p class="muted">Choose the two workbooks. They are read in this browser; only area, crew, position and roster codes are kept. Names and employee IDs are never read or saved.</p>
+<div class="row"><label>IB1 Roster workbook <input type="file" id="fr" accept=".xlsx,.xlsm"></label><label>Manning summary workbook (IB UG CREWS) <input type="file" id="fm" accept=".xlsx,.xlsm"></label></div>
+<div class="row"><button id="save">Read workbooks and save</button><span class="muted">Leave the manning file empty to re-use the manning numbers from the data set selected below.</span></div>
+<div class="row"><label>Data set <select id="sets"></select></label><button class="alt" id="delset">Delete this data set</button></div></section>
+
+<div id="rep" hidden>
+<section class="noprint"><div class="row">
+<label>Start date <input type="date" id="date"></label><button class="alt" id="prev">◀ Previous 7</button><button class="alt" id="next">Next 7 ▶</button><button class="alt" id="today">Today</button>
+<label><input type="checkbox" id="su" checked> Count step-ups (SU)</label><label><input type="checkbox" id="ld"> Count light duties (LD)</label>
+<label>View <select id="view"><option value="full">Full report</option><option value="dev">Development only</option></select></label><button class="alt" id="print">Print / save as PDF</button></div></section>
+<section id="report"></section>
+</div>
+
+<section id="backup" class="noprint"><h2>Backup</h2>
+<div class="row"><button class="alt" id="bk">Back up to OneDrive</button><label>Restore a backup <input type="file" id="restore" accept=".gz,.json"></label></div>
+<div id="bmsg" class="muted"></div></section>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@4.30.0/lib/msal-browser.min.js"
+        integrity="sha384-RGxxfG5yRS8DLU7ZJ8OoLhbV/BsJFHyPuMVHrTLbpj3t5Z15LnviJmaznKY/a7LZ"
+        crossorigin="anonymous"></script>
+<script>
+/* ===== core: parsing and model (pure functions, no page access) ===== */
+const DAY=864e5, GOOD=1, FAIR=0.85;
+const FOCUS={dev:['Maingate','Mains','Development Maintenance'],lw:['Longwall','Longwall Maintenance']};
+const OTHER=['Outbye','Workshop','Secondary Support','Ventilation'];
+const CONTRACT=['BMS Consolidation (LW CON)','Undamine (C Installs)'];
+const UNMEASURED=['LW Move Labour 33%'];
+const CREWS=['Blue','Red','Green','Gold','Orange','Yellow'];
+const AREAS=['Maingate','Mains','Development Maintenance','Longwall','Longwall Maintenance','Outbye','Workshop','Secondary Support','Ventilation','BMS Consolidation (LW CON)','Undamine (C Installs)','LW Move Labour 33%'];
+const SIX=CREWS;
+const home=c=>c==='Blue/Red'?'Blue':c==='Green/Gold'?'Green':c;
+const ROLES=['ERZ Controller','Supervisor','Shearer Operator','CM Operator','Operator','Supplyman','Fitter','Electrician','Apprentice Electrician','MTS Mechanical','MTS Electrical','Boilermaker'];
+const KEY={DS:['Day shift',''],NS:['Night shift',''],RDO:['Rostered break off',''],SU:['Step up',''],PH:['Public holiday',''],AL:['Annual leave','P'],OT:['Overtime worked',''],SL:['Sick / carer’s leave','U'],CL:['Compassionate leave','U'],PL:['Parental leave','P'],UL:['Unpaid leave','U'],STD:['Stand down','U'],CRO:['Called CRO absent','U'],LSL:['Long service leave','P'],LTL:['Long term leave','P'],SC:['Salary continuance','P'],TL:['Training / study leave','P'],MR:['Mines rescue','P'],IND:['New starter induction',''],MEU:['Mining Energy Union','P'],SSHR:['Site senior health rep','P'],ARGO:['ARGO start date',''],WC:['Work Cover, offsite','U'],LD:['Work Cover, light duties',''],NWR:['Non-work related injury leave','U'],INCL:['Inclement weather','U'],JUR:['Jury duty','P'],V:['Vacant','P'],END:['End of employment','']};
+const meaning=c=>KEY[c]?KEY[c][0]:'Not in roster key';
+const NOTLEAVE=['DS','NS','RDO','OT','SU','END','ARGO','V'];
+const CATS=[['Planned','#8a9bb0'],['Unplanned','#d64545'],['Light duties','#e0a82e'],['Public holiday','#7a5cc7'],['Other or not in key','#c9d1db'],['Not enough people on roster','#1d2733']];
+const iso=d=>new Date(d).toISOString().slice(0,10);
+const parseD=s=>Date.parse(s+'T00:00:00Z');
+
+/* --- reading the two workbooks (X is the SheetJS library). Only position, area, crew and codes are kept. --- */
+const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+function cellDate(v){
+  if(v instanceof Date)return Date.UTC(v.getFullYear(),v.getMonth(),v.getDate()); // SheetJS gives local-midnight dates
+  if(typeof v==='number')return Math.round((v-25569)*DAY);
+  const m=/^(\d{1,2})[-\/ ]([A-Za-z]{3})[a-z]*[-\/ ](\d{2,4})$/.exec(String(v).trim());
+  if(m){const y=+m[3]<100?2000+ +m[3]:+m[3];return Date.UTC(y,MON[m[2].toLowerCase()],+m[1])}
+  return NaN;}
+const UNITAREA={'UNIT 1':'Maingate','UNIT 2':'Maingate','UNIT 3':'Mains','UNIT 4':'Mains','SUPPLYMAN NS':'Outbye'};
+const UNIT={'DM':'Development Maintenance','LW':'Longwall','LWM':'Longwall Maintenance','OB':'Outbye','WS':'Workshop','SS':'Secondary Support','VENT':'Ventilation','LW CON':'BMS Consolidation (LW CON)','C INSTALLS':'Undamine (C Installs)'};
+function roleOf(p){p=String(p).split(/\s+/).join(' ').trim();
+  if(p==='ERZC')return'ERZ Controller';
+  if(/Supplyman/.test(p))return'Supplyman';
+  p=p.replace('CMW - ','');
+  if(p.startsWith('Shearer Operator'))return'Shearer Operator';
+  if(p.startsWith('CM Operator')||p.startsWith('CM/RH Operator'))return'CM Operator';
+  if(p.startsWith('Operator'))return'Operator';
+  return p;}
+function sheetGrid(X,ws){const rg=X.utils.decode_range(ws['!ref']||'A1:A1'),a=[];
+  for(let r=0;r<=rg.e.r;r++){const row=[];for(let c=0;c<=rg.e.c;c++){const x=ws[X.utils.encode_cell({r,c})];row.push(x&&x.v!==undefined?x.v:null)}a.push(row)}
+  return a;}
+function parseRoster(X,wb){
+  const ws=wb.Sheets['IB1 Roster'];if(!ws)throw new Error('There is no sheet called "IB1 Roster" in that workbook.');
+  const a=sheetGrid(X,ws);
+  const h=a[3]||[];const dc=[];for(let i=9;i<h.length;i++)if(h[i]!=null&&h[i]!=='')dc.push(i);
+  if(!dc.length)throw new Error('The roster has no date columns in row 4.');
+  const start=cellDate(h[dc[0]]);if(isNaN(start))throw new Error('Could not read the first roster date in row 4.');
+  const out=[];
+  for(let r=4;r<a.length;r++){const x=a[r];if(x&&String(x[4]).trim()==='Type'&&String(x[5]).trim()==='Position')break; // lists below the roster are not roster rows
+    if(!x||!x[5]||!x[6]||!x[8])continue;
+    const unit=String(x[7]??'').trim(),dept=String(x[6]).trim(),crew=String(x[8]).trim(),role=roleOf(x[5]);
+    const codes=dc.map(i=>x[i]==null||x[i]===''?'':String(x[i]).trim().toUpperCase()).join(',');
+    let senior=unit==='DEV ASSIST'?'Development Assist ERZ':null;
+    if(role==='Lead ERZ')senior='Lead ERZ';if(/^Shift Engineer/.test(role))senior=role;
+    if(senior){out.push({group:senior,crew,role:senior,extra:1,codes});continue}
+    const g=(dept==='Development'?UNITAREA[unit]:null)||UNIT[unit];
+    if(!g)continue;
+    out.push({group:g,crew,role,codes});}
+  return{start:iso(start),days:dc.length,rows:out};}
+const MCOL={Blue:2,Red:12,Green:22,Gold:32,Orange:42,Yellow:52};
+const MAIN=['Blue','Red','Green','Gold'],BULL=['Orange','Yellow'];
+const SEC=[[11,20,MAIN,'Longwall'],[11,18,BULL,'Longwall Maintenance'],[28,37,MAIN,'Maingate'],[28,39,BULL,'Development Maintenance'],[47,51,MAIN,'Maingate'],[59,68,MAIN,'Mains'],[76,80,MAIN,'Mains'],[88,101,MAIN,'Outbye'],[109,111,MAIN,'Workshop'],[119,122,MAIN,'Secondary Support'],[130,133,MAIN,'Ventilation'],[141,144,MAIN,'BMS Consolidation (LW CON)'],[152,154,MAIN,'Undamine (C Installs)'],[162,168,MAIN,'LW Move Labour 33%'],[176,177,MAIN,'Undamine (C Installs)']];
+const MROLE={'ERZ':'ERZ Controller','Fitter/Boilermaker (DS only)':'Boilermaker'};
+function parseManning(X,wb,rosterRows,start){
+  const ws=wb.Sheets['IB UG CREWS'];if(!ws)throw new Error('There is no sheet called "IB UG CREWS" in that workbook.');
+  const a=sheetGrid(X,ws);
+  const at=(r,c)=>(a[r-1]||[])[c-1];
+  const req=new Map();
+  for(const[r0,r1,crews,g]of SEC)for(const c of crews)for(let i=r0;i<=r1;i++){
+    const q=at(i,MCOL[c]),s=at(i,MCOL[c]+1);
+    if(typeof q==='number'&&s!=null&&String(s).trim()&&!/total$/i.test(String(s).trim())){
+      const role=MROLE[String(s).trim()]||String(s).trim(),k=g+'|'+c+'|'+role;req.set(k,[g,c,role,(req.get(k)||[0,0,0,0])[3]+Math.trunc(q)]);}}
+  if(!req.size)throw new Error('No manning numbers were found on "IB UG CREWS". Is this the manning summary workbook?');
+  const man=[...req.values()].map(([g,c,role,n])=>({group:g,crew:c,role,required:n,measured:g!=='LW Move Labour 33%',start}));
+  return man;}
+
+/* --- the analysis --- */
+function analyse(roster,manning,opt){
+  const state=opt,start=state.start;
+  const base=parseD(manning[0].start);
+  const all=roster.map(r=>({...r,c:String(r.codes).split(',')})),people=all.filter(p=>!p.extra);
+  const byCrew={};people.forEach(p=>(byCrew[p.crew]=byCrew[p.crew]||[]).push(p));
+  const memo={};
+  function raw(crew,i){const k=crew+i;if(k in memo)return memo[k];let n=0,on=0,d=0,ns=0;for(const p of byCrew[crew]||[]){const c=p.c[i];if(!c)continue;n++;if(c!=='RDO')on++;if(c==='DS')d++;if(c==='NS')ns++;}return memo[k]={on:on*2>n,d,ns};}
+  function shift(crew,i){const x=raw(crew,i);if(!x.on)return null;if(x.d||x.ns)return x.ns>x.d?'N':'D';
+    for(const dir of[-1,1])for(let j=i+dir;j>=0&&j<i+15&&j>i-15&&raw(crew,j).on;j+=dir){const y=raw(crew,j);if(y.d||y.ns)return y.ns>y.d?'N':'D';}
+    return'D';}
+  const present=c=>c==='DS'||c==='NS'||c==='OT'||(state.su&&c==='SU')||(state.ld&&c==='LD');
+  const category=c=>{const k=KEY[c];return k&&k[1]==='P'?0:k&&k[1]==='U'?1:c==='LD'?2:c==='PH'?3:4;};
+  const req={},open={};manning.forEach(x=>{const o=x.measured?req:open;(o[x.group]=o[x.group]||[]).push(x);});
+  const D=Array.from({length:7},(_,i)=>Math.round((start+i*DAY-base)/DAY));
+  const cells={},crew={},absent={},codes={},pool={},leave={};
+  D.forEach((i,d)=>{for(const p of people){const code=p.c[i];if(!code||code==='RDO'||code==='END')continue;
+    const s=code==='DS'?'D':code==='NS'?'N':shift(home(p.crew),i)||'D',k=p.group+'|'+p.role+'|'+d+'|'+s,x=pool[k]||(pool[k]={av:0,away:{}});
+    if(present(code))x.av++;else x.away[code]=(x.away[code]||0)+1;
+    if(!NOTLEAVE.includes(code)&&FOCUS.dev.includes(p.group)){const lk=code+'|'+p.group+'|'+p.role+'|'+home(p.crew),y=leave[lk]||(leave[lk]={code,group:p.group,role:p.role,crew:home(p.crew),days:[0,0,0,0,0,0,0]});y.days[d]++;}}});
+  const senior={};
+  D.forEach((i,d)=>{for(const p of all){if(!p.extra||!present(p.c[i]))continue;const code=p.c[i],s=code==='DS'?'D':code==='NS'?'N':shift(home(p.crew.replace('UM ','')),i)||'D',k=p.group+'|'+d+'|'+s;senior[k]=(senior[k]||0)+1;}});
+  const cell=(g,d,s)=>cells[g+'|'+d+'|'+s]||(cells[g+'|'+d+'|'+s]={roles:{},crews:new Set(),away:{},req:0,filled:0});
+  D.forEach((i,d)=>{for(const g in req)for(const m of req[g]){const s=shift(m.crew,i);if(!s||(m.role==='Boilermaker'&&s!=='D'))continue;
+    const c=cell(g,d,s),r=c.roles[m.role]||(c.roles[m.role]={req:0,av:0,parts:[]});c.crews.add(m.crew);c.req+=m.required;r.req+=m.required;r.parts.push(m);}});
+  for(const key in cells){const[g,d,s]=key.split('|'),c=cells[key],ab=absent[g]||(absent[g]=[0,0,0,0,0,0]);
+    for(const role in c.roles){const r=c.roles[role],x=pool[g+'|'+role+'|'+d+'|'+s]||{av:0,away:{}};r.av=x.av;c.filled+=Math.min(r.req,r.av);let gone=0;
+      for(const code in x.away){const n=x.away[code];gone+=n;c.away[role+' · '+code]=n;ab[category(code)]+=n;codes[code]=(codes[code]||0)+n;}
+      ab[5]+=Math.max(0,r.req-r.av-gone);
+      let left=r.av;r.parts.forEach((m,n)=>{const got=n===r.parts.length-1?left:Math.min(m.required,left);left-=got;
+        const k=g+'|'+m.crew,y=crew[k]||(crew[k]={req:0,filled:0,shifts:new Set(),roles:{}});
+        y.req+=m.required;y.filled+=Math.min(m.required,got);y.shifts.add(s);
+        const z=y.roles[role]||(y.roles[role]={req:m.required,days:{}});z.days[d]=got;});}}
+  const comp={},row=(g,r)=>comp[g+'|'+r]||(comp[g+'|'+r]={g,r,man:{},ros:{}});
+  manning.forEach(x=>{const o=row(x.group,x.role);o.man[x.crew]=(o.man[x.crew]||0)+x.required;});
+  for(const p of people){if(!D.some(i=>p.c[i]&&p.c[i]!=='END'))continue;const o=row(p.group,p.role),h=home(p.crew),c=SIX.includes(h)?h:'Other';o.ros[c]=(o.ros[c]||0)+1;}
+  const sum=o=>Object.values(o).reduce((a,b)=>a+b,0),rank=r=>{const n=ROLES.indexOf(r);return n<0?99:n;};
+  const compare=Object.values(comp).filter(o=>AREAS.includes(o.g)).map(o=>({...o,m:sum(o.man),n:sum(o.ros),differs:[...SIX,'Other'].some(c=>(o.man[c]||0)!==(o.ros[c]||0))})).sort((a,b)=>AREAS.indexOf(a.g)-AREAS.indexOf(b.g)||rank(a.r)-rank(b.r));
+  return{req,open,cells,crew,D,shift,absent,codes,compare,senior,leave:Object.values(leave)};}
+function total(m,gs){let r=0,f=0;for(const g of gs)for(let d=0;d<7;d++)for(const s of'DN'){const c=m.cells[g+'|'+d+'|'+s];if(c){r+=c.req;f+=c.filled;}}return{r,f};}
+function gapsByRole(m,gs){const o={};for(const g of gs)for(let d=0;d<7;d++)for(const s of'DN'){const c=m.cells[g+'|'+d+'|'+s];if(!c)continue;for(const r in c.roles){const x=c.roles[r];if(x.req>x.av)o[r]=(o[r]||0)+x.req-x.av;}}return Object.entries(o).sort((a,b)=>b[1]-a[1]);}
+
+/* ===== page ===== */
+const URL_='https://wdbtaxrkuflttpmjsbio.supabase.co', SB_KEY='sb_publishable_KLD_TY9p-UfYlIbC0EP1RQ_1a7c8Gss';
+const db=supabase.createClient(URL_,SB_KEY,{auth:{storageKey:'manning-sb-auth-v1',detectSessionInUrl:false}});
+const $=id=>document.getElementById(id);
+let user=null,busy=false,sets=[],cur=null,cache={};
+const st={start:0,su:true,ld:false,view:'full',sel:null};
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function say(t,err){const s=$('status');s.hidden=!t;s.textContent=t||'';s.className=err?'err':''}
+function must(r){if(r.error)throw new Error(r.error.message);return r.data}
+async function run(f){if(busy)return;busy=true;document.querySelectorAll('button').forEach(b=>b.disabled=true);try{return await f()}catch(e){console.error(e);say(e.message||String(e),true)}finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)}}
+const fmt=(t,o)=>new Intl.DateTimeFormat('en-AU',Object.assign({timeZone:'UTC'},o)).format(t);
+const colour=r=>r>=GOOD?'#2e9e5b':r>=FAIR?'#e0a82e':'#d64545';
+const pct=r=>(r<1?Math.floor(r*100):100)+'%';
+const days=()=>Array.from({length:7},(_,i)=>st.start+i*DAY);
+const CHIP={Blue:'#2f6fdb',Red:'#d64545',Green:'#2f9e5b',Gold:'#c9a227',Orange:'#e8802b',Yellow:'#ecd53a'};
+const chip=c=>'<span class="chip" style="background:'+(CHIP[home(c)]||'#888')+'"></span>';
+const tc=(t,x)=>'<td class="c" style="--t:'+t+'">'+x+'</td>';
+const na=x=>'<td class="na">'+x+'</td>';
+const tag=(n,a,b)=>'<'+n+(a?' '+a:'')+'>'+b+'</'+n+'>';
+
+/* ---- sections: each returns an HTML string ---- */
+function dayHead(first){return '<thead><tr><th class="l" rowspan="2">'+esc(first)+'</th>'+days().map(t=>'<th colspan="2">'+fmt(t,{weekday:'short',day:'numeric',month:'short'})+'</th>').join('')+'</tr><tr>'+days().map(()=>'<th>D</th><th>N</th>').join('')+'</tr></thead>';}
+const cover=c=>tc(colour(c.filled/c.req),c.filled+'/'+c.req+'<small>'+(c.filled<c.req?'−'+(c.req-c.filled):'✓')+'</small>');
+function grid(m,gs){let b='';
+  for(const g of gs){b+='<tr><td class="l">'+esc(g)+'</td>';
+    for(let d=0;d<7;d++)for(const s of'DN'){const c=m.cells[g+'|'+d+'|'+s];
+      if(c&&c.req){const sel=st.sel&&st.sel.g===g&&st.sel.d===d&&st.sel.s===s;b+=cover(c).replace('<td class="c"','<td class="c click'+(sel?' sel':'')+'" data-g="'+esc(g)+'" data-d="'+d+'" data-s="'+s+'"');}
+      else b+=na('·');}
+    b+='</tr>';}
+  return '<div class="scroll"><table>'+dayHead('Unit / group')+'<tbody>'+b+'</tbody></table></div>';}
+function headline(m,gs,label){const s=days(),f=t=>fmt(t,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  const a=total(m,FOCUS.dev),b=total(m,FOCUS.lw);
+  return '<p><strong>'+f(s[0])+' to '+f(s[6])+'. </strong>'+(gs==='dev'?'Development (including maintenance) fills '+pct(a.f/a.r)+' of required position-shifts ('+(a.r-a.f)+' short).':'Development (including maintenance) fills '+pct(a.f/a.r)+' of required position-shifts ('+(a.r-a.f)+' short); Longwall (including maintenance) fills '+pct(b.f/b.r)+' ('+(b.r-b.f)+' short).')+'</p>';}
+function tiles(m,items,man){return '<div class="tiles">'+items.map(([n,gs])=>{const t=total(m,gs),r=t.r?t.f/t.r:1,top=gapsByRole(m,gs)[0],rows=m.compare.filter(x=>gs.includes(x.g));
+  return '<div class="tile" style="--t:'+colour(r)+'"><div class="muted">'+esc(n)+'</div><div class="big">'+(t.r?pct(r):'—')+'</div><div class="bar"><i style="width:'+r*100+'%"></i></div><div class="muted">'+t.f+' of '+t.r+' position-shifts · '+(t.r-t.f)+' short</div><div class="muted">'+(top?'Biggest gap: '+esc(top[0])+' ('+top[1]+')':'No gaps')+'</div><div class="muted">Manning '+rows.reduce((a,x)=>a+x.m,0)+' · on roster '+rows.reduce((a,x)=>a+x.n,0)+'</div></div>';}).join('')+'</div>';}
+const keyBar=(items)=>'<div class="key">'+items.map(([c,t])=>'<span><b style="--t:'+c+'"></b>'+esc(t)+'</span>').join('')+'</div>';
+function detail(m){const s=st.sel;if(!s)return'';const c=m.cells[s.g+'|'+s.d+'|'+s.s];if(!c)return'';
+  const rs=ROLES.concat(Object.keys(c.roles).filter(r=>!ROLES.includes(r))).filter(r=>c.roles[r]);
+  const body=rs.map(r=>{const x=c.roles[r],diff=x.av-x.req;return '<tr><td class="l">'+esc(r)+'</td><td>'+x.req+'</td><td>'+x.av+'</td>'+(x.req?tc(colour(diff<0?(diff===-1&&x.req>6?FAIR:0):1),diff>0?'+'+diff:diff):na('extra'))+'</tr>';}).join('');
+  const away=Object.entries(c.away).map(([k,n])=>{const code=k.split(' · ')[1];return n+' × '+k+(KEY[code]?' ('+meaning(code)+')':'');}).join('; ');
+  return '<div class="card" style="margin-top:12px"><h3 style="margin-top:0">'+esc(s.g)+' · '+fmt(days()[s.d],{weekday:'long',day:'numeric',month:'long'})+' · '+(s.s==='D'?'Day':'Night')+' shift · Crew: '+esc([...c.crews].join(', '))+'</h3><table><thead><tr><th>Position</th><th>Required</th><th>Available</th><th>+ / −</th></tr></thead><tbody>'+body+'</tbody></table><p class="muted">Away (position · roster code): '+esc(away||'none')+'</p><button class="alt noprint" id="closedet">Close</button></div>';}
+function seniorRow(m,g,label,must){let r='<tr><td class="l">'+esc(label)+'</td>';for(let d=0;d<7;d++)for(const s of'DN'){const n=m.senior[g+'|'+d+'|'+s]||0;r+=n||must?tc(colour(n?1:0),n?'✓':'✕'):na('·');}return r+'</tr>';}
+const eng=m=>'<div class="scroll"><table>'+dayHead('Shift engineer')+'<tbody>'+['Electrical','Mechanical'].map(t=>seniorRow(m,'Shift Engineer - '+t,t,true)).join('')+'</tbody></table></div>';
+function erz(m){let b=seniorRow(m,'Lead ERZ','Lead ERZ',true)+seniorRow(m,'Development Assist ERZ','Development Assist ERZ',false);
+  for(const g of['Maingate','Mains','Longwall','Outbye']){b+='<tr><td class="l">'+g+'</td>';for(let d=0;d<7;d++)for(const s of'DN'){const c=m.cells[g+'|'+d+'|'+s],x=c&&c.roles['ERZ Controller'];b+=x?tc(colour(x.av>=x.req?1:0),g==='Outbye'?x.av+'/'+x.req:x.av>=x.req?'✓':'✕'):na('·');}b+='</tr>';}
+  return '<div class="scroll"><table>'+dayHead('Unit')+'<tbody>'+b+'</tbody></table></div>';}
+function gaps(m,list){return '<div class="cols">'+list.map(([n,gs])=>{const g=gapsByRole(m,gs),max=Math.max(1,...g.map(x=>x[1]));
+  return '<div class="card"><h3 style="margin-top:0">'+esc(n)+'</h3>'+(g.length?g.map(([r,v])=>'<div class="brow"><span>'+esc(r)+'</span><div><div style="height:14px;border-radius:3px;background:#d64545;width:'+v/max*100+'%"></div></div><span>'+v+' short</span></div>').join(''):'<div class="muted">No position gaps this week.</div>')+'</div>';}).join('')+'</div>';}
+const tbl=(head,body)=>'<div class="scroll"><table><thead><tr>'+head.map(([t,l])=>'<th'+(l?' class="l"':'')+'>'+esc(t)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
+const diffCell=(n,want)=>{const d=n-want;return d?tc(d<0?'#d64545':'#e0a82e',d>0?'+'+d:d):na('0');};
+function review(m,gs){const list=m.compare.filter(x=>x.differs&&gs.includes(x.g)),cols=[...SIX,'Other'];let short=0,over=0,last='',b='';
+  for(const x of list){b+='<tr><td class="l">'+(x.g===last?'':'<strong>'+esc(x.g)+'</strong>')+'</td><td class="l">'+esc(x.r)+'</td>';last=x.g;
+    for(const c of cols){const a=x.ros[c]||0,w=x.man[c]||0;short+=Math.max(0,w-a);over+=Math.max(0,a-w);b+=!a&&!w?na('·'):a===w?na(a+' / '+w):tc(a<w?'#d64545':'#e0a82e',a+' / '+w);}
+    b+='<td>'+x.m+'</td><td>'+x.n+'</td>'+diffCell(x.n,x.m)+'</tr>';}
+  return '<p>'+list.length+' area roles differ. By crew, the roster is '+short+' under the manning number in some places and '+over+' over in others.</p>'+keyBar([['#d64545','Roster under manning'],['#e0a82e','Roster over manning']])+tbl([['Area',1],['Role',1],...cols.map(c=>[c]),['Manning'],['Roster'],['Difference']],b);}
+function crews(m){const gs=[...FOCUS.dev,...FOCUS.lw,...OTHER,...CONTRACT],used=CREWS.filter(c=>gs.some(g=>(m.req[g]||[]).some(x=>x.crew===c)));let b='';
+  gs.forEach(g=>{b+='<tr><td class="l">'+esc(g)+'</td>';used.forEach(c=>{const x=m.crew[g+'|'+c];if(!x){b+=na((m.req[g]||[]).some(y=>y.crew===c)?'·':'');return;}const r=x.filled/x.req;b+=tc(colour(r),pct(r)+'<small>'+[...x.shifts].sort().join('/')+' · '+x.filled+'/'+x.req+'</small>');});b+='</tr>';});
+  return '<div class="scroll"><table><thead><tr><th class="l">Area</th>'+used.map(c=>'<th>'+chip(c)+c+'</th>').join('')+'</tr></thead><tbody>'+b+'</tbody></table></div>';}
+function headcount(m){let b='';UNMEASURED.forEach(g=>{b+='<tr><td class="l">'+esc(g)+'</td>';m.D.forEach(i=>{for(const s of'DN'){const n=(m.open[g]||[]).filter(x=>m.shift(x.crew,i)===s).reduce((a,x)=>a+x.required,0);b+=n?tc('#8a9bb0',n):na('·');}});b+='</tr>';});
+  return '<div class="scroll"><table>'+dayHead('Area')+'<tbody>'+b+'</tbody></table></div>';}
+function absence(m){const names=[...FOCUS.dev,...FOCUS.lw,...OTHER,...CONTRACT],sum=a=>a.reduce((x,y)=>x+y,0),max=Math.max(1,...Object.values(m.absent).map(sum));
+  return keyBar(CATS.map(([n,c])=>[c,n]))+'<div class="muted">Position-shifts not filled over the seven days. Bar labels: planned / unplanned / public holiday / not enough people on roster.</div>'+
+  names.filter(n=>m.absent[n]).map(n=>{const x=m.absent[n];return '<div class="brow"><span>'+esc(n)+'</span><div class="stack">'+x.map((v,k)=>'<i title="'+CATS[k][0]+': '+v+'" style="width:'+v/max*100+'%;background:'+CATS[k][1]+'"></i>').join('')+'</div><span>'+[x[0],x[1],x[3],x[5]].join(' / ')+'</span></div>';}).join('')+
+  '<p class="muted">By roster code: '+esc(Object.entries(m.codes).sort((a,b)=>b[1]-a[1]).map(([c,n])=>c+(KEY[c]?' '+meaning(c):c.length<6?' (not in roster key)':'')+': '+n).join(' · ')||'none')+'</p>';}
+function matrix(m){const gs=[...FOCUS.dev,...FOCUS.lw,...OTHER,...CONTRACT];return gs.map(g=>{let b='';
+  CREWS.forEach(c=>{const x=m.crew[g+'|'+c];if(!x)return;ROLES.filter(r=>x.roles[r]).forEach((r,n)=>{const y=x.roles[r];b+='<tr><td class="l">'+(n?'':chip(c)+c)+'</td><td class="l">'+esc(r)+'</td><td>'+y.req+'</td>';
+    for(let d=0;d<7;d++)b+=d in y.days?tc(colour(y.days[d]>=y.req?1:(y.req-y.days[d]===1&&y.req>6?FAIR:0)),y.days[d]):na('·');b+='</tr>';});});
+  const t=total(m,[g]);return '<details><summary>'+esc(g)+(t.r?' — '+pct(t.f/t.r)+' filled':' — not rostered')+'</summary>'+tbl([['Crew'],['Position'],['Manning'],...days().map(t=>[fmt(t,{weekday:'short',day:'numeric'})])],b)+'</details>';}).join('');}
+function leave(m){const L=m.leave;if(!L.length)return'<p class="muted">No leave recorded in Maingate, Mains or Development Maintenance for these seven days.</p>';
+  const byCode={};L.forEach(x=>{const o=byCode[x.code]||(byCode[x.code]=[0,0,0,0,0,0,0]);x.days.forEach((n,i)=>o[i]+=n);});
+  const tot=a=>a.reduce((x,y)=>x+y,0),codes=Object.keys(byCode).sort((a,b)=>tot(byCode[b])-tot(byCode[a]));
+  const dh=days().map(t=>[fmt(t,{weekday:'short',day:'numeric'})]);
+  let b=codes.map(c=>'<tr><td class="l">'+esc(c)+'</td><td class="l">'+esc(meaning(c))+'</td>'+byCode[c].map(n=>n?tc('#8a9bb0',n):na('·')).join('')+'<td><strong>'+tot(byCode[c])+'</strong></td></tr>').join('');
+  b+='<tr><td class="l"><strong>Total</strong></td><td></td>'+days().map((_,i)=>'<td><strong>'+codes.reduce((a,c)=>a+byCode[c][i],0)+'</strong></td>').join('')+'<td><strong>'+codes.reduce((a,c)=>a+tot(byCode[c]),0)+'</strong></td></tr>';
+  let d='';[...L].sort((a,b)=>AREAS.indexOf(a.group)-AREAS.indexOf(b.group)||a.crew.localeCompare(b.crew)||a.role.localeCompare(b.role)||a.code.localeCompare(b.code)).forEach(x=>{d+='<tr><td class="l">'+esc(x.group)+'</td><td class="l">'+chip(x.crew)+esc(x.crew)+'</td><td class="l">'+esc(x.role)+'</td><td>'+esc(x.code)+'</td>'+x.days.map(n=>n?tc('#8a9bb0',n):na('·')).join('')+'<td><strong>'+tot(x.days)+'</strong></td></tr>';});
+  return '<div class="muted">Person-days away over the seven days, by roster code (anything other than DS, NS, RDO, OT, SU, END, ARGO or V). Maingate, Mains and Development Maintenance only.</div>'+tbl([['Code',1],['Meaning',1],...dh,['Total']],b)+'<details><summary>By position and crew</summary>'+tbl([['Area',1],['Crew',1],['Position',1],['Code'],...dh,['Total']],d)+'</details>';}
+function codes(){return tbl([['Code',1],['Meaning',1],['Roster key type'],['In this report']],Object.keys(KEY).map(c=>'<tr><td class="l">'+c+'</td><td class="l">'+esc(KEY[c][0])+'</td><td>'+({P:'Planned',U:'Unplanned'}[KEY[c][1]]||'—')+'</td><td>'+(['DS','NS','OT'].includes(c)?'Available':c==='SU'||c==='LD'?'Available if ticked':'Not available')+'</td></tr>').join(''));}
+const BASIS='<ul class="muted"><li>Required: the role and quantity for each area and crew on the IB UG Crews sheet. Nothing else on that sheet is used.</li><li>Roster areas: Maingate is Units 1 and 2, Mains is Units 3 and 4, BMS is LW CON, Undamine is C INSTALLS. The two night-shift supplymen are counted in Outbye.</li><li>Available: people in that area and position with code DS (day) or NS (night). OT, plus SU or LD when ticked, count on their roster crew’s shift. No names are matched.</li><li>The sheet’s crew rotation sets when each crew’s numbers apply; day or night follows the roster codes of that crew colour. The boilermaker is required on day shifts only.</li><li>Filled is counted position by position and shift by shift: a spare operator does not cover a missing fitter, and people in another area do not count.</li><li>Positions are grouped from roster titles: relief and CM/RH titles count under the base position. MTS, apprentice and coordinator titles are separate roles.</li><li>Roster headcount counts anyone with a code in the selected week other than END, including people on leave. Blue/Red and Green/Gold crews are compared under Blue and Green.</li><li>Longwall Move Labour is shown as requirement only. Leave types follow the Roster Key Coding sheet; codes missing from it count as not available.</li><li>Lead ERZ, Development Assist ERZ and shift engineers come straight from the roster and are not included in any percentage.</li></ul>';
+const sec=(id,title,body,sub)=>'<h2 id="'+id+'">'+esc(title)+'</h2>'+(sub?'<div class="muted">'+sub+'</div>':'')+body;
+
+function model(){const k=[cur.id,st.start,st.su,st.ld].join();if(cache.k===k)return cache.m;
+  const m=analyse(cur.roster,cur.manning,{start:st.start,su:st.su,ld:st.ld});cache={k,m};return m;}
+function render(){if(!cur){$('rep').hidden=true;return}$('rep').hidden=false;const m=model(),dev=st.view==='dev';
+  const DEVG=FOCUS.dev,items=dev?FOCUS.dev.map(g=>[g,[g]]):[['Maingate',['Maingate']],['Mains',['Mains']],['Longwall',['Longwall']],['Development Maintenance',['Development Maintenance']],['Longwall Maintenance',['Longwall Maintenance']],['Support areas',OTHER],['BMS and Undamine contractors',CONTRACT]];
+  let h='<h1 style="margin:0;font-weight:500">Ironbark No.1 — '+(dev?'Development Manning':'7-Day Manning Report')+'</h1><div class="muted">Positions only, by department and crew. Required roles and numbers from the IB UG Crews sheet, compared with the people on the IB1 Roster. Data set: '+esc(cur.label)+'</div>';
+  h+=headline(m,st.view)+tiles(m,items)+keyBar([['#2e9e5b','Fully filled'],['#e0a82e',FAIR*100+'% to under '+GOOD*100+'%'],['#d64545','Under '+FAIR*100+'%']]);
+  h+=sec('erz','ERZ cover — Lead, Development Assist, Maingate, Mains, Longwall and Outbye',erz(m),'One ERZ controller required in Maingate, Mains and Longwall on every rostered shift. Outbye shows ERZ controllers available / required. Lead ERZ shows ✕ when none is available; Development Assist ERZ shows ✓ when one is available (not on the manning sheet, so a blank is not counted as a gap).');
+  h+=sec('eng','Shift engineers',eng(m),'✓ at least one available on that shift, ✕ none available. Shift engineers are not on the manning sheet.');
+  h+=sec('dev','Development',grid(m,DEVG),'Each cell is positions filled / required for that shift (D = day, N = night). Click a cell to see the positions.');
+  if(!dev)h+=sec('lw','Longwall',grid(m,FOCUS.lw));
+  h+=detail(m);
+  h+=sec('gaps',dev?'Development: where the gaps are':'Development and Longwall: where the gaps are',gaps(m,(dev?DEVG.map(g=>[g,[g]]):[...DEVG.map(g=>[g,[g]]),...FOCUS.lw.map(g=>[g,[g]])])),'Position-shifts short over the seven days (one position missing for one shift = 1).');
+  h+=sec('review','Roster vs manning — roles to review',review(m,dev?DEVG:AREAS),'Only roles where the roster headcount differs from the manning number, by area and crew, for people on the roster in the selected week. Crew cells read roster / manning.');
+  if(!dev){
+    h+=sec('crews','Coverage by department and crew',crews(m),'Share of required position-shifts filled across the shifts each crew is rostered in this window. A dot marks a crew not rostered.');
+    h+=sec('others','Support areas',grid(m,OTHER))+'<h3>BMS and Undamine contractors</h3><div class="muted">BMS is compared with the roster’s LW CON people and Undamine with C INSTALLS.</div>'+grid(m,CONTRACT);
+    h+='<h3>Longwall Move Labour — positions required per shift (attendance not measured)</h3><div class="muted">The roster has no area for these positions, so they are left out of every percentage.</div>'+headcount(m);
+    h+=sec('absence','Why people are away',absence(m));
+    h+=sec('positions','Position detail by department and crew',matrix(m),'People available in each position on each day the crew is on, against the manning number.');}
+  h+=sec('leave','Appendix — leave in Development',leave(m));
+  if(!dev)h+=sec('codes','Roster codes',codes());
+  h+=sec('basis','How this is counted',BASIS);
+  $('report').innerHTML=h;
+  $('report').querySelectorAll('td.click').forEach(td=>td.onclick=()=>{st.sel={g:td.dataset.g,d:+td.dataset.d,s:td.dataset.s};render()});
+  const c=$('closedet');if(c)c.onclick=()=>{st.sel=null;render()};
+  $('date').value=iso(st.start);}
+
+/* ---- controls ---- */
+const lim=()=>{const base=parseD(cur.manning[0].start),n=String(cur.roster[0].codes).split(',').length;return[base,base+(n-7)*DAY]};
+function setStart(t){const[lo,hi]=lim();st.start=Math.min(hi,Math.max(lo,t));st.sel=null;$('date').min=iso(lo);$('date').max=iso(hi);}
+const redraw=t=>{if(!cur)return;if(t!=null)setStart(t);render()};
+$('date').onchange=()=>$('date').value&&redraw(parseD($('date').value));
+$('prev').onclick=()=>redraw(st.start-7*DAY);$('next').onclick=()=>redraw(st.start+7*DAY);
+$('today').onclick=()=>{const n=new Date();redraw(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()))};
+$('su').onchange=()=>{st.su=$('su').checked;render()};$('ld').onchange=()=>{st.ld=$('ld').checked;render()};
+$('view').onchange=()=>{st.view=$('view').value;st.sel=null;render()};
+$('print').onclick=()=>{const was=[...document.querySelectorAll('details')].map(d=>[d,d.open]);was.forEach(([d])=>d.open=true);window.print();was.forEach(([d,o])=>d.open=o)};
+
+/* ---- data sets (Supabase, own rows only) ---- */
+async function loadList(keep){sets=must(await db.from('ib_manning_sets').select('id,label,roster_from,created_at').order('created_at',{ascending:false}));
+  $('sets').innerHTML=sets.length?sets.map(s=>'<option value="'+s.id+'">'+esc(s.label)+'</option>').join(''):'<option value="">(none saved yet)</option>';
+  const id=keep||(sets[0]&&sets[0].id);if(id){$('sets').value=id;await pick(id)}else{cur=null;render()}}
+async function pick(id){const r=must(await db.from('ib_manning_sets').select('id,label,roster_from,roster,manning').eq('id',id).single());
+  cur=r;cache={};const n=new Date(),today=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate());setStart(st.start||today);render();}
+$('sets').onchange=()=>run(async()=>{if($('sets').value)await pick($('sets').value)});
+const readWb=async(f,sheets)=>XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true,sheets});
+$('save').onclick=()=>run(async()=>{
+  const fr=$('fr').files[0],fm=$('fm').files[0];if(!fr)throw new Error('Choose the IB1 Roster workbook first.');
+  say('Reading the roster…');const R=parseRoster(XLSX,await readWb(fr,['IB1 Roster']));
+  let man;
+  if(fm){say('Reading the manning numbers…');man=parseManning(XLSX,await readWb(fm,['IB UG CREWS']),R.rows,R.start).map(x=>({...x,start:R.start}));}
+  else{if(!cur)throw new Error('Choose the manning summary workbook too (there are no saved manning numbers to re-use yet).');man=cur.manning.map(x=>({...x,start:R.start}));}
+  const last=iso(parseD(R.start)+(R.days-1)*DAY),label='Roster '+R.start+' to '+last+' · saved '+new Date().toLocaleDateString('en-AU');
+  const row=must(await db.from('ib_manning_sets').insert({label,roster_from:R.start,roster_file:fr.name.replace(/^[0-9a-f]{8}-/,''),manning_file:fm?fm.name:null,roster:R.rows,manning:man}).select('id').single());
+  $('fr').value='';$('fm').value='';await loadList(row.id);say('Saved. '+R.rows.length+' positions on the roster, '+man.length+' manning lines.');await autoBackup()});
+$('delset').onclick=()=>run(async()=>{const id=$('sets').value;if(!id||!confirm('Delete this data set? This cannot be undone.'))return;
+  must(await db.from('ib_manning_sets').delete().eq('id',id));await loadList();say('Data set deleted.')});
+
+/* ---- OneDrive backup, same Microsoft app as the other Browser Tools ---- */
+const CLIENT_ID='3eeffa6d-8645-4792-b9ea-fddf1ead0ca6', GRAPH='https://graph.microsoft.com/v1.0', SCOPES=['User.Read','Files.ReadWrite'];
+const BACKUP='marc.kirsten/Browser Tools/Manning Analysis Tools/Backup';
+let ms=null, account=null;
+const redirectUri=()=>location.origin+location.pathname.replace(/index\.html$/,'');
+const note=(t,err)=>{$('bmsg').textContent=t;$('bmsg').style.color=err?'#b0281c':'#555'};
+async function msStart(){
+  if(!window.msal)return;
+  ms=new msal.PublicClientApplication({auth:{clientId:CLIENT_ID,authority:'https://login.microsoftonline.com/consumers',redirectUri:redirectUri(),navigateToLoginRequestUrl:false},cache:{cacheLocation:'localStorage'}});
+  await ms.initialize();
+  try{const r=await ms.handleRedirectPromise();if(r&&r.account){ms.setActiveAccount(r.account);note('Signed in to Microsoft. Press Back up to OneDrive.')}}catch(e){note('Microsoft sign-in failed: '+(e.errorCode||e.message),true)}
+  account=ms.getActiveAccount()||ms.getAllAccounts()[0]||null;
+}
+async function token(){
+  if(!ms)throw new Error('The Microsoft sign-in library did not load.');
+  if(account){try{return (await ms.acquireTokenSilent({scopes:SCOPES,account})).accessToken}catch(e){}}
+  await ms.loginRedirect({scopes:SCOPES,redirectUri:redirectUri()});return new Promise(()=>{});
+}
+const item=p=>GRAPH+'/me/drive/root:/'+p.split('/').map(encodeURIComponent).join('/');
+async function graph(url,opts={}){return fetch(url,{...opts,headers:{...(opts.headers||{}),Authorization:'Bearer '+await token()}})}
+async function put(path,blob){const r=await graph(item(path)+':/content',{method:'PUT',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob});if(!r.ok)throw new Error('OneDrive: '+r.status+' saving '+path.split('/').pop())}
+const gz=async(blob,how)=>new Response(blob.stream().pipeThrough(how==='in'?new CompressionStream('gzip'):new DecompressionStream('gzip'))).blob();
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`};
+async function backup(){
+  await token();note('Backing up...');
+  const all=must(await db.from('ib_manning_sets').select('*'));
+  await put(`${BACKUP}/manning-backup-${stamp()}.json.gz`,await gz(new Blob([JSON.stringify({app:'manning-analysis-tool',version:1,made:new Date().toISOString(),sets:all})]),'in'));
+  note(`Backed up ${all.length} data set(s) to OneDrive.`);}
+async function autoBackup(){if(!account)return;try{await backup()}catch(e){note('Saved, but the OneDrive backup failed: '+e.message,true)}}
+$('bk').onclick=()=>run(async()=>{try{await backup()}catch(e){note('Backup failed: '+e.message,true)}});
+$('restore').onchange=()=>run(async()=>{
+  const f=$('restore').files[0];const d=JSON.parse(await (/\.gz$/i.test(f.name)?await gz(f,'out'):f).text());
+  if(d.app!=='manning-analysis-tool')throw new Error('That is not a backup from this tool.');
+  const have=new Set(sets.map(s=>s.id)),add=d.sets.filter(r=>!have.has(r.id));
+  if(!confirm(`Add ${add.length} data set(s) missing from the database? Nothing existing is changed.`)){$('restore').value='';return}
+  for(const r of add){const row={...r};delete row.user_id;must(await db.from('ib_manning_sets').insert(row));}
+  $('restore').value='';await loadList($('sets').value||undefined);note(`Restored ${add.length} data set(s).`)});
+
+async function session(s){user=s?.user||null;$('login').hidden=!!user;$('app').hidden=!user;$('out').hidden=!user;if(user)await run(async()=>{await loadList();await msStart()})}
+$('lf').onsubmit=e=>{e.preventDefault();run(async()=>{const d=must(await db.auth.signInWithPassword({email:$('email').value,password:$('pw').value}));$('pw').value='';say('');setTimeout(()=>session(d.session),0)})};
+$('out').onclick=async()=>{await db.auth.signOut();location.reload()};
+db.auth.getSession().then(r=>session(r.data.session));
+
+</script></body></html>

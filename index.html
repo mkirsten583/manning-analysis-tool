@@ -34,9 +34,13 @@ details{border:1px solid #d8dee8;border-radius:6px;margin:6px 0;padding:6px 10px
 .chip{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;border:1px solid #b9c4d0}
 #status{position:sticky;top:0;z-index:2;padding:8px 20px;background:#fff6d6;border-bottom:1px solid #e5d58a}#status.err{background:#fbdcd8}
 .tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{background:#fff;color:#1f4e79}.tabs button.on{background:#1f4e79;color:#fff}
+.attwrap{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;justify-content:center}.attwrap aside{width:300px;max-width:100%;display:flex;flex-direction:column;gap:12px}
+.attwrap label{display:block;font-size:12px;color:#5d6b7a;margin:8px 0 2px}.attwrap select,.attwrap input[type=date],.attwrap input[type=search]{width:100%}.attwrap .two{display:flex;gap:8px}.attwrap .two>div{flex:1;min-width:0}
+.attwrap button,.file{display:block;width:100%;margin-top:8px}.attwrap label.file{color:#fff;font-size:14px;padding:8px;border-radius:5px;background:#1f7a4d;color:#fff;text-align:center;cursor:pointer;margin-top:0}.file input{display:none}
+#a_page{width:820px;max-width:100%}.sheet{background:#fff;box-shadow:0 2px 10px #0003;margin-bottom:16px}#a_page svg{display:block;width:100%;height:auto}.msg{padding:30px}
 .cols2{display:grid;grid-template-columns:1fr 1fr;gap:14px}table.emp td{min-width:30px;font-size:11px;padding:3px 2px}table.emp td.na{background:#f4f6f9}table.emp th{font-size:11px}.gap{width:14px;background:none}
 [hidden]{display:none!important}
-@media print{header,#status,.noprint,#login,#data,#backup,#people,.tabs{display:none!important}body{background:#fff}section{border:0;padding:0}main{max-width:none}details{break-inside:avoid}}
+@media print{.sheet{width:210mm;height:296mm;margin:0;box-shadow:none;overflow:hidden;break-after:page}.sheet:last-child{break-after:auto}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}#a_page{width:210mm}header,#status,.noprint,#login,#data,#backup,#people,.tabs{display:none!important}body{background:#fff}section{border:0;padding:0}main{max-width:none}details{break-inside:avoid}}
 </style></head><body>
 <header><b>Manning Analysis Tool</b><button class="alt" id="out" hidden>Sign out</button></header>
 <div id="status" hidden></div>
@@ -65,7 +69,22 @@ details{border:1px solid #d8dee8;border-radius:6px;margin:6px 0;padding:6px 10px
 <section id="people" class="noprint" hidden><h2>Roster with names</h2>
 <p class="muted">The two leave reports are about named people, so they read the IB1 Roster with names and IDs. It is saved in your private Supabase area (your sign-in only, same as the other data) and is separate from the name-free manning data. Loading a new roster replaces the saved one.</p>
 <div class="row"><label>IB1 Roster workbook <input type="file" id="pf" accept=".xlsx,.xlsm"></label><button id="pload">Load roster</button><button class="alt" id="pclear" hidden>Delete saved roster</button></div><div class="muted" id="pstat"></div></section>
-<div id="t-emp" hidden><section class="noprint"><div class="row"><input id="empq" placeholder="Search name, ID or position"><select id="emp" style="max-width:420px"></select><label>12 months ending <input type="date" id="empend"></label><button class="alt" id="emprint">Print / save as PDF</button></div></section><section id="empout"></section></div>
+<div id="t-emp" hidden><div id="a_wrap" class="attwrap"><aside class="noprint" id="a_side">
+<div class="card"><h2>Report</h2>
+<label for="a_find">Find (name, crew, position)</label><input type="search" id="a_find">
+<label for="a_emp">Employee</label><select id="a_emp"></select>
+<label for="a_preset">Period</label><select id="a_preset"><option value="12">Last 12 months</option><option value="6">Last 6 months</option><option value="3">Last 3 months</option><option value="month">This month</option><option value="ytd">This calendar year</option><option value="fy">This financial year</option><option value="custom">Custom</option></select>
+<div class="two"><div><label for="a_from">From</label><input type="date" id="a_from"></div><div><label for="a_to">To</label><input type="date" id="a_to"></div></div>
+<label><input type="checkbox" id="a_hl" checked> Red border on missing data</label>
+<label><input type="checkbox" id="a_ana" checked> Include absence analysis page</label>
+<label><input type="checkbox" id="a_plan"> Include planned leave page</label>
+<button id="a_print">Print / save as PDF</button><div id="a_warn" style="color:#b42318;font-size:12px;margin-top:8px"></div></div>
+<div class="card"><h2>Add data</h2><label class="file">Choose files<input type="file" id="a_file" multiple accept=".xlsx,.xls,.json"></label>
+<p class="muted">Or drag files onto this page: Onsite Hours Report, Attendance History (Pulse) Report, IB1 Roster. New dates are added; dates already held are overwritten by the file loaded last. Everything is saved to your private Supabase area.</p>
+<div id="a_status" style="white-space:pre-line;font-size:12px;margin-top:8px"></div>
+<button class="alt" id="a_excel">Export data to Excel</button><button class="alt" id="a_backup">Back up data set (file)</button></div>
+</aside><div id="a_page"></div></div>
+<details class="noprint"><summary>Data set contents and load history</summary><table id="a_stats"></table><table><thead><tr><th>Loaded</th><th>File</th><th>Type</th><th>People</th><th>Dates in file</th><th>New</th><th>Updated</th></tr></thead><tbody id="a_log"></tbody></table></details></div>
 <div id="t-fut" hidden><section class="noprint"><div class="row"><label>From <input type="date" id="fstart"></label><label>To <input type="date" id="fend"></label><label>Department <select id="fdept"><option value="">All departments</option></select></label><label>Highlight days with at least <input type="number" id="fthr" min="0" style="width:70px" value="0"> off</label></div>
 <div class="row"><label><input type="checkbox" id="fpl" checked> Planned leave</label><label><input type="checkbox" id="fun" checked> Unplanned leave</label><label><input type="checkbox" id="femp" checked> Employees only</label><button class="alt" id="fprint">Print / save as PDF</button></div></section><section id="futout"></section></div>
 
@@ -395,7 +414,7 @@ $('restore').onchange=()=>run(async()=>{
   for(const r of add){const row={...r};delete row.user_id;must(await db.from('ib_manning_sets').insert(row));}
   $('restore').value='';await loadList($('sets').value||undefined);note(`Restored ${add.length} data set(s).`)});
 
-async function session(s){user=s?.user||null;$('login').hidden=!!user;$('app').hidden=!user;$('out').hidden=!user;if(user)await run(async()=>{await loadList();await msStart();await loadPeople()})}
+async function session(s){user=s?.user||null;$('login').hidden=!!user;$('app').hidden=!user;$('out').hidden=!user;if(user)await run(async()=>{await loadList();await msStart();await loadPeople();await attInit()})}
 $('lf').onsubmit=e=>{e.preventDefault();run(async()=>{const d=must(await db.auth.signInWithPassword({email:$('email').value,password:$('pw').value}));$('pw').value='';say('');setTimeout(()=>session(d.session),0)})};
 $('out').onclick=async()=>{await db.auth.signOut();location.reload()};
 db.auth.getSession().then(r=>session(r.data.session));
@@ -410,58 +429,16 @@ const todayT=()=>{const n=new Date();return Date.UTC(n.getFullYear(),n.getMonth(
 function prep(d){d.people.forEach(p=>p.c=p.codes.split(','));d.t0=parseD(d.start);d.t1=d.t0+(d.days-1)*DAY;return d}
 async function loadPeople(){try{const r=await db.from('ib_roster_people').select('data,roster_file').maybeSingle();if(r.error)throw r.error;PP=r.data?prep(r.data.data):null}catch(e){PP=null;say('Could not load the roster with names: '+(e.message||e)+' (has people-setup.sql been run?)',true)}showPeople();}
 function showPeople(){$('pstat').textContent=PP?PP.people.length+' people on the roster, '+fmt(PP.t0,{day:'numeric',month:'short',year:'numeric'})+' to '+fmt(PP.t1,{day:'numeric',month:'short',year:'numeric'})+'. Saved privately with your sign-in.':'No roster with names saved yet.';
-  $('pclear').hidden=!PP;renderEmpList();drawEmp();drawFut();}
+  $('pclear').hidden=!PP;drawFut();}
 $('pload').onclick=()=>run(async()=>{const f=$('pf').files[0];if(!f)throw new Error('Choose the IB1 Roster workbook first.');
   say('Reading the roster…');const d=parsePeople(XLSX,await readWb(f,['IB1 Roster']));
   must(await db.from('ib_roster_people').upsert({user_id:user.id,roster_file:f.name.replace(/^[0-9a-f]{8}-/,''),roster_from:d.start,data:d,updated_at:new Date().toISOString()}));
   PP=prep(d);$('pf').value='';showPeople();say('Roster saved: '+d.people.length+' people.')});
 $('pclear').onclick=()=>run(async()=>{if(!confirm('Delete the saved roster with names?'))return;must(await db.from('ib_roster_people').delete().eq('user_id',user.id));PP=null;showPeople();say('Deleted.')});
 function tab(t){for(const k of['manning','emp','fut']){$('t-'+k).hidden=k!==t;document.querySelector('[data-t="'+k+'"]').classList.toggle('on',k===t)}
-  $('people').hidden=t==='manning';if(t==='manning')render();else{drawEmp();drawFut()}}
+  $('people').hidden=t!=='fut';if(t==='manning')render();else if(t==='fut')drawFut();else attInit()}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 const pageStyle=css=>{let s=$('pg');if(!s){s=document.createElement('style');s.id='pg';document.head.append(s)}s.textContent=css};
-
-/* ---- employee 12-month report ---- */
-const eq={emp:-1,end:null};
-function renderEmpList(){const q=($('empq').value||'').toLowerCase();if(!PP){$('emp').innerHTML='';return}
-  const keep=$('emp').value;const list=PP.people.map((p,i)=>[p,i]).filter(([p])=>!q||(p.name+' '+p.id+' '+p.position).toLowerCase().includes(q)).sort((a,b)=>a[0].name.localeCompare(b[0].name)).slice(0,300);
-  $('emp').innerHTML=list.map(([p,i])=>'<option value="'+i+'">'+esc(p.name+' — '+p.position+' ('+p.crew+')')+'</option>').join('');
-  if(keep&&list.some(([,i])=>String(i)===keep))$('emp').value=keep;}
-$('empq').oninput=()=>{renderEmpList();drawEmp()};$('emp').onchange=drawEmp;$('empend').onchange=drawEmp;
-$('emprint').onclick=()=>{pageStyle('@page{size:A4 portrait;margin:8mm}');window.print()};
-function drawEmp(){const box=$('empout');if(!PP){box.innerHTML='<p class="muted">Load the IB1 Roster above to use this report.</p>';return}
-  const sel=$('emp').value;if(sel===''||sel==null){box.innerHTML='<p class="muted">No one matches that search.</p>';return}
-  const p=PP.people[+sel];let E=$('empend').value?parseD($('empend').value):Math.min(todayT(),PP.t1);E=Math.min(Math.max(E,PP.t0),PP.t1);
-  $('empend').value=iso(E);const S=E-364*DAY;
-  const S0=Math.max(S,PP.t0);let w0=S0-((new Date(S0).getUTCDay()-3+7)%7)*DAY;
-  const code=t=>{const i=Math.round((t-PP.t0)/DAY);return i<0||i>=PP.days?undefined:p.c[i]};
-  const inWin=t=>t>=S&&t<=E;
-  const cnt={},stat={worked:0,ot:0,wk:0,run:0,runS:0,runE:0,sick:0,away:0,rost:0};let run=0,runS=0,prevSick=false;
-  const L=[],H=[];
-  for(let wk=w0;wk<=E;wk+=7*DAY){let l='<tr><th class="l">'+fmt(wk,{day:'numeric',month:'short',year:'2-digit'})+'</th>',h=l;
-    for(let k=0;k<7;k++){const t=wk+k*DAY,c=inWin(t)?code(t):undefined;
-      if(c===undefined||c===''){const dim=inWin(t)?'':'';l+='<td class="na">'+(c===''?'':'')+'</td>';h+='<td class="na"></td>';
-        if(c==='')run=0;continue}
-      const g=lgroup(c);cnt[g[0]]=(cnt[g[0]]||0)+1;
-      l+='<td class="c" title="'+esc(meaning(c))+'" style="--t:'+g[1]+';background:'+g[1]+';color:'+g[2]+';border-color:'+g[1]+'">'+esc(c)+'</td>';
-      const wkd=WORKED.includes(c)||c==='OT'||c==='LD';
-      h+=wkd?'<td class="c" style="background:'+(c==='OT'?'#00804a':'#4caf7a')+';color:#fff;border-color:transparent">12</td>':'<td class="na"></td>';
-      if(wkd){stat.worked++;if(c==='OT')stat.ot++;const d=new Date(t).getUTCDay();if(d===0||d===6)stat.wk++;if(!run)runS=t;run++;if(run>stat.run){stat.run=run;stat.runS=runS;stat.runE=t}}else run=0;
-      const sk=c==='SL'||c==='CL';if(sk&&!prevSick)stat.sick++;prevSick=sk;
-      if(!['RDO','PH','END','ARGO','V','IND','INDUC'].includes(c)){stat.rost++;if(!wkd)stat.away++}}
-    L.push(l+'</tr>');H.push(h+'</tr>');}
-  const days=Object.values(cnt).reduce((a,b)=>a+b,0)||1,dh='<tr><th class="l">Week from</th>'+['Wed','Thu','Fri','Sat','Sun','Mon','Tue'].map(d=>'<th>'+d+'</th>').join('')+'</tr>';
-  const key=LGROUPS.filter(g=>cnt[g[0]]).map(g=>'<span><b style="--t:'+g[1]+'"></b>'+esc(g[0])+' '+cnt[g[0]]+'</span>').join('');
-  const bars=LGROUPS.filter(g=>cnt[g[0]]).map(g=>'<div class="brow"><span>'+esc(g[0])+'</span><div><div style="height:12px;border-radius:3px;background:'+g[1]+';width:'+cnt[g[0]]/days*100+'%"></div></div><span>'+cnt[g[0]]+' · '+Math.round(cnt[g[0]]/days*100)+'%</span></div>').join('');
-  const st=(k,v)=>'<tr><td class="l">'+k+'</td><td><strong>'+v+'</strong></td></tr>',df=t=>fmt(t,{day:'numeric',month:'short'});
-  box.innerHTML='<div id="emprep"><h1 style="margin:0;font-weight:500">'+esc(p.name)+'</h1><div class="muted">'+esc([p.position,p.dept,p.unit,p.crew+' crew',p.type,p.id?'ID '+p.id:''].filter(Boolean).join(' · '))+'</div>'+
-   '<div class="muted">12 months to '+fmt(E,{weekday:'short',day:'numeric',month:'long',year:'numeric'})+(S<PP.t0?' (the roster starts '+fmt(PP.t0,{day:'numeric',month:'short',year:'numeric'})+', so earlier days are blank)':'')+'. Weeks run Wednesday to Tuesday.</div>'+
-   '<div class="key" style="margin-top:8px">'+key+'</div><div class="cols2"><div><h3>Roster codes</h3><table class="emp">'+dh+L.join('')+'</table></div><div><h3>Hours worked (12 per shift, from the roster)</h3><table class="emp">'+dh+H.join('')+'</table></div></div>'+
-   '<div class="cols"><div class="card"><h3 style="margin-top:0">Days by group</h3>'+bars+'</div><div class="card"><h3 style="margin-top:0">Statistics</h3><table>'+
-   st('Shifts worked (incl. OT, SU, light duties)',stat.worked)+st('Overtime shifts',stat.ot)+st('Hours (12 per shift)',(stat.worked*12).toLocaleString('en-AU'))+st('Weekend days worked',stat.wk)+
-   st('Longest run worked',stat.run?stat.run+' days ('+df(stat.runS)+' – '+df(stat.runE)+')':'—')+st('Sick / carer’s occasions',stat.sick)+st('Attendance rate',stat.rost?Math.round((stat.rost-stat.away)/stat.rost*1000)/10+'%':'—')+'</table>'+
-   '<p class="muted">Attendance = shifts worked ÷ (shifts worked + days away on leave or injury). RDO, public holidays and days not employed are left out. Hours are a flat 12 per shift, not timesheet or gate-swipe hours. Codes missing from the roster key show as Other / unpaid.</p></div></div>'+
-   '<p class="muted">CONFIDENTIAL – personal information. Source: IB1 Roster.</p></div>';}
 
 /* ---- future leave ---- */
 ['fstart','fend','fthr','fdept','femp'].forEach(i=>$(i).onchange=drawFut);$('fprint').onclick=()=>{pageStyle('@page{size:A4 landscape;margin:8mm}');window.print()};
@@ -489,5 +466,668 @@ function drawFut(){const box=$('futout');if(!PP){box.innerHTML='<p class="muted"
    (thr?'<div class="tile" style="--t:#e0a82e"><div class="muted">Days with '+thr+' or more off</div><div class="big">'+over+'</div></div>':'')+'<div class="tile" style="--t:#8a9bb0"><div class="muted">People in this view</div><div class="big">'+ppl.length+'</div></div></div>'+
    '<div class="muted">“Off” counts anyone on leave, injury or other away codes (not RDO, public holidays, light duties or step-ups). Leave codes are in the roster key; planned = AL, LSL, PL, TL etc, unplanned = SL, CL, WC etc. Leave is only as accurate as what has been entered on the roster so far, so far-future days will look light.</div>'+
    '<div class="scroll"><table><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div><p class="muted">CONFIDENTIAL – roster data.</p></div>';}
+
+/* ===== Employee leave report: the Ironbark Attendance report, data held in Supabase ===== */
+// Data set: parsing, merging and report calculation. Dates are Excel serial day numbers.
+const Core = (() => {
+  const GROUPS = [null, ['Worked','#A8D5A2','#1D3B1F'], ["Sick / carer's",'#E57373','#FFFFFF'], ['Annual leave','#6FA8DC','#FFFFFF'],
+    ['Long service leave','#A78BCB','#FFFFFF'], ['Injury / WorkCover','#F0A05A','#FFFFFF'], ['Other / unpaid leave','#F2D16B','#4A3B00'],
+    ['Training & duties','#6CC5BB','#FFFFFF'], ['Public holiday','#E9A7CB','#4A1030'], ['Rostered off','#F1F3F5','#A0AAB4'],
+    ['Not employed','#8A8F96','#FFFFFF'], ['Unrecognised code','#FF00FF','#FFFFFF']];
+  const CODES = {};
+  const add = (g, h, list) => list.split(' ').forEach(c => CODES[c] = [g, h]);
+  add(1,12,'DS NS OT SU WK'); add(2,0,'SL CRO'); add(3,0,'AL'); add(4,0,'LSL'); add(5,0,'WC NWR NWRI'); add(5,12,'LD');
+  add(6,0,'CL PL UL LTL SC JUR STD INCL A DIL LEIS SP CSL PD'); add(7,12,'TL MR INDUC IND MEU SSHR ARGO'); add(8,0,'PH'); add(9,0,'RDO'); add(10,0,'END V');
+  const PMAP = {PS:'SL',PSC:'SL',US:'SL',PSPO:'SL',M:'SL',LS:'LSL',W:'WC',R:'MR',STDY:'TL',U:'MEU',PU:'MEU',UN:'MEU',UB:'MEU',SD:'STD',SDWP:'STD',
+    X:'STD',XB:'STD',Z:'SC',ZZ:'SC',JY:'JUR',LD:'LEIS',ML:'PL',MLH:'PL',MLP:'PL',PPL:'PL',UP:'PH',ALPO:'AL',IT:'SP'};
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const toDate = s => new Date((s - 25569) * 86400000);
+  const toSerial = (y,m,d) => Date.UTC(y,m,d) / 86400000 + 25569;
+  const fmt = (s, long) => { const d = toDate(s); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + (long ? ' ' + d.getUTCFullYear() : ''); };
+  const iso = s => toDate(s).toISOString().slice(0,10);
+  const fromIso = t => { const [y,m,d] = t.split('-').map(Number); return toSerial(y,m-1,d); };
+  const yearBack = end => { const d = toDate(end); return toSerial(d.getUTCFullYear()-1, d.getUTCMonth(), d.getUTCDate()) + 1; };
+  const txt = v => v === null || v === undefined ? '' : String(v).trim();
+  const key = (last, first) => (txt(last) + '|' + txt(first)).toLowerCase();
+
+  const empty = () => ({version:1, updated:0, employees:{}, payroll:{}, swipes:{}, people:{}, roster:{}, plan:{}, log:[]});
+
+  function employee(db, id) { return db.employees[id] || (db.employees[id] = {id:String(id)}); }
+
+  // Merge one workbook into the data set. New values replace old ones for the same person and date.
+  function ingest(db, XLSX, data, fileName) {
+    const wb = XLSX.read(data, {type:'array', dense:true, cellStyles:false, cellHTML:false, cellFormula:false});
+    const results = [];
+    for (const sheetName of wb.SheetNames) {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], {header:1, raw:true, defval:null});
+      const top = rows.slice(0, 120);
+      const has = (r, ...names) => names.every(n => r.some(v => txt(v) === n));
+      let res = null;
+      if (top.some(r => has(r,'Last name','First name','Hours (decimal)'))) res = swipeSheet(db, rows);
+      else if (top.some(r => has(r,'Employee Number','Week Ending','Wednesday'))) res = paySheet(db, rows);
+      else if (sheetName === 'IB1 Roster' || (top.some(r => has(r,'Employee ID','First Name','Last Name')) && wb.SheetNames.length === 1)) res = rosterSheet(db, rows);
+      if (res) results.push(res);
+    }
+    if (!results.length) throw new Error('Not recognised. Expected an Onsite Hours Report, an Attendance History Report or the IB1 Roster.');
+    for (const r of results) db.log.push({when:Date.now(), file:fileName, ...r});
+    db.updated = Date.now();
+    return results;
+  }
+
+  function summary(type, people, dates, added, changed) {
+    return {type, people:people.size, from:dates.length ? dates.reduce((a,b)=>Math.min(a,b)) : null,
+      to:dates.length ? dates.reduce((a,b)=>Math.max(a,b)) : null, added, changed};
+  }
+
+  function swipeSheet(db, rows) {
+    let col = null; const incoming = {}; const people = new Set(); const dates = [];
+    for (const r of rows) {
+      if (r.some(v => txt(v) === 'Hours (decimal)')) { col = {}; r.forEach((v,i) => col[txt(v)] = i); continue; }
+      if (!col) continue;
+      const last = r[col['Last name']], first = r[col['First name']], d = r[col['Date']];
+      if (!last || typeof d !== 'number') continue;
+      const k = key(last, first), day = Math.floor(d);
+      db.people[k] = {last:txt(last), first:txt(first)};
+      const tin = r[col['In']], hrs = Number(r[col['Hours (decimal)']]) || 0;
+      ((incoming[k] ||= {})[day] ||= []).push([typeof tin === 'number' ? tin : null, Math.round(hrs*10000)/10000]);
+      people.add(k); dates.push(day);
+    }
+    let added = 0, changed = 0;
+    for (const k in incoming) for (const day in incoming[k]) {
+      const store = (db.swipes[k] ||= {}), next = incoming[k][day].sort((a,b) => (a[0]||0) - (b[0]||0) || a[1]-b[1]);
+      if (!store[day]) added++; else if (JSON.stringify(store[day]) !== JSON.stringify(next)) changed++;
+      store[day] = next;
+    }
+    return summary('Gate swipes', people, dates, added, changed);
+  }
+
+  function paySheet(db, rows) {
+    let col = null; const people = new Set(), dates = []; let added = 0, changed = 0;
+    for (const r of rows) {
+      if (r.some(v => txt(v) === 'Employee Number') && r.some(v => txt(v) === 'Week Ending')) { col = {}; r.forEach((v,i) => { if (txt(v)) col[txt(v)] = i; }); continue; }
+      if (!col) continue;
+      const id = r[col['Employee Number']], end = r[col['Week Ending']];
+      if (typeof id !== 'number' || typeof end !== 'number') continue;
+      const e = employee(db, id); e.surname = txt(r[col['Surname']]); e.initial = txt(r[col['Initial']]);
+      const store = (db.payroll[id] ||= {}), wed = col['Wednesday'];
+      for (let i = 0; i < 7; i++) {
+        const day = Math.floor(end) - 6 + i, v = txt(r[wed + i]);
+        dates.push(day);
+        if (!v) continue;
+        if (store[day] === undefined) added++; else if (store[day] !== v) changed++;
+        store[day] = v;
+      }
+      people.add(String(id));
+    }
+    return summary('Payroll', people, dates, added, changed);
+  }
+
+  function rosterDate(h) {
+    if (typeof h === 'number' && h > 40000 && h < 60000) return Math.floor(h);
+    const m = /^(\d{1,2})-([A-Za-z]{3})-(\d{2})$/.exec(txt(h));
+    return m ? toSerial(2000 + +m[3], MON.indexOf(m[2]), +m[1]) : null;
+  }
+
+  function rosterSheet(db, rows) {
+    const at = rows.findIndex(r => r.some(v => txt(v) === 'Employee ID') && r.some(v => txt(v) === 'First Name'));
+    if (at < 0) return null;
+    const head = rows[at], col = {}; head.forEach((v,i) => { const t = txt(v); if (t && !(t in col)) col[t] = i; });
+    const days = []; head.forEach((h,i) => { const d = rosterDate(h); if (d) days.push([i,d]); });
+    const people = new Set(); let added = 0, changed = 0;
+    for (const r of rows.slice(at+1)) {
+      const id = r[col['Employee ID']], first = txt(r[col['First Name']]), last = txt(r[col['Last Name']]);
+      if (typeof id !== 'number' || !last) continue;
+      // The roster feeds the planned-leave page only, never the attendance figures.
+      const store = ((db.plan ||= {})[id] ||= {});
+      for (const [i,d] of days) {
+        const v = txt(r[i]);
+        if (store[d] === undefined) added++; else if (store[d] !== v) changed++;
+        store[d] = v;
+      }
+      people.add(String(id));
+    }
+    return summary('Roster (planned leave)', people, days.map(x => x[1]), added, changed);
+  }
+
+  // Match employees to gate-swipe names (swipes carry no payroll number).
+  function links(db) {
+    const map = {}, used = new Set(), emps = Object.values(db.employees);
+    const lastOf = e => (e.last || e.surname || '').toLowerCase();
+    for (const e of emps) {
+      const k = key(e.last, e.first);
+      if (e.last && db.swipes[k]) { map[e.id] = k; used.add(k); }
+    }
+    for (const k in db.swipes) {
+      if (used.has(k)) continue;
+      const p = db.people[k], same = emps.filter(e => !map[e.id] && lastOf(e) === p.last.toLowerCase()
+        && (e.first || e.initial || '?')[0].toLowerCase() === (p.first || '?')[0].toLowerCase());
+      // prefer someone who has payroll records
+      const paid = same.filter(e => db.payroll[e.id]);
+      const pick = paid.length === 1 ? paid[0] : same.length === 1 ? same[0] : null;
+      if (pick) { map[pick.id] = k; used.add(k); }
+    }
+    for (const k in db.swipes) if (!used.has(k)) map['S:' + k] = k;
+    return map;
+  }
+
+  function directory(db) {
+    const map = links(db), list = [];
+    for (const e of Object.values(db.employees)) {
+      const p = map[e.id] ? db.people[map[e.id]] : null;
+      const last = e.last || e.surname || '?', first = e.first || (p && p.first) || e.initial || '';
+      list.push({id:e.id, last, first, position:e.position || '', crew:e.crew || '', swipeKey:map[e.id] || null,
+        hasData: !!(db.payroll[e.id] || map[e.id])});
+    }
+    for (const id in map) if (id.startsWith('S:')) {
+      const p = db.people[map[id]];
+      list.push({id, last:p.last, first:p.first, position:'', crew:'', swipeKey:map[id], hasData:true});
+    }
+    return list.sort((a,b) => (a.last + a.first).localeCompare(b.last + b.first));
+  }
+
+  function report(db, emp, start, end, source, today, codes) {
+    codes = codes || CODES;
+    const pay = db.payroll[emp.id] || {}, ros = db.roster[emp.id] || {}, sw = emp.swipeKey ? db.swipes[emp.swipeKey] : {};
+    const hasPay = Object.keys(pay).length > 0, hasSw = Object.keys(sw).length > 0;
+    const grp = c => codes[c] ? codes[c][0] : 0, duty = c => grp(c) === 1 || grp(c) === 7, def = c => codes[c] ? codes[c][1] : 0;
+    const first = start - ((toDate(start).getUTCDay() - 3 + 7) % 7);
+    const days = []; let prevGroup = 0;
+    for (let d = first; d <= end || (d - first) % 7; d++) {
+      const x = {date:d, inw:d >= start && d <= end, code:'', grp:0, hrs:0, est:false, miss:false, noData:false, issue:'', pay:'', sickStart:false, paid:0};
+      days.push(x);
+      if (!x.inw) continue;
+      const j = pay[d] || '', k = ros[d], recs = sw[d] || [];
+      const L = recs.reduce((a,r) => a + r[1], 0), worked = recs.filter(r => r[1] > 0);
+      const tin = worked.length ? Math.min(...worked.map(r => r[0]).filter(v => v !== null)) : null;
+      const dn = tin === null || !isFinite(tin) ? 'WK' : Math.floor((tin % 1) * 24) >= 12 ? 'NS' : 'DS';
+      const num = /^[\d.]+[RP*]*$/.test(j) ? parseFloat(j) : null;
+      let c;
+      if (num !== null) {
+        if (j.includes('R')) c = num < 2 && L < 2 ? 'RDO' : 'OT';
+        else c = k && duty(k) ? k : dn;
+      } else if (j) {
+        if (j === 'RDO') c = L >= 4 ? (k && duty(k) ? k : 'OT') : 'RDO';
+        else { const b = j.split('/')[0].replace(/\*/g,'').trim(); c = PMAP[b] || b; }
+      } else if (k === undefined) c = L > 0 ? dn : '?';
+      else c = (k === '' || k === 'RDO') && L >= 4 ? 'OT' : k;
+      x.pay = j; x.paid = num || 0;
+      if (c === '?') { x.noData = true; x.miss = d <= today; continue; }
+      x.code = c; x.grp = c ? (grp(c) || 11) : 0;
+      const good = L > 0 && L <= 16;
+      if (x.grp) x.hrs = source === 'paid' ? (num !== null ? num : j ? 0 : def(c)) : good ? L : def(c);
+      x.est = !!x.grp && def(c) > 0 && (source === 'paid' ? hasPay && !j : hasSw && !good);
+      const noSwipe = hasSw && !!x.grp && def(c) > 0 && !good;
+      const noPay = hasPay && !j;
+      const payRdo = j === 'RDO' && x.grp === 1;
+      x.miss = d <= today && (noSwipe || noPay || payRdo);
+      x.why = [noSwipe && 'noSwipe', noPay && 'noPay', payRdo && 'payRdo'].filter(Boolean);
+      if (L > 16) x.issue = 'swipeLong';
+      else if (hasSw && num >= 2 && L === 0) x.issue = 'paidNoSwipe';
+      else if (j === 'RDO' && L >= 4) x.issue = 'swipeRdo';
+      else if (j && num === null && j !== 'RDO' && L >= 4) x.issue = 'swipeLeave';
+      else if (j && k && duty(k) !== duty(c)) x.issue = 'rosterDiff';
+      x.sickStart = x.grp === 2 && prevGroup !== 2;
+      if (x.grp && x.grp !== 9) prevGroup = x.grp;
+    }
+    const inw = days.filter(x => x.inw), count = g => inw.filter(x => x.grp === g).length;
+    const sum = f => inw.reduce((a,x) => a + f(x), 0);
+    let run = 0, longest = 0, runEnd = null;
+    for (const x of inw) { run = x.grp === 1 ? run+1 : 0; if (run > longest) { longest = run; runEnd = x.date; } }
+    const weeks = inw.length / 7, hours = sum(x => x.hrs), ot = inw.filter(x => x.code === 'OT'), otHours = ot.reduce((a,x)=>a+x.hrs,0);
+    const weekTotals = []; for (let i = 0; i < days.length; i += 7) weekTotals.push(days.slice(i,i+7).reduce((a,x)=>a+x.hrs,0));
+    const worked = count(1), absent = [2,3,4,5,6].reduce((a,g)=>a+count(g),0);
+    return {days, inw, weeks, weekTotals, hours, worked, count, longest, runStart:longest ? runEnd-longest+1 : null, runEnd,
+      ot:ot.length, otHours, dayShifts:inw.filter(x=>x.code==='DS').length, nightShifts:inw.filter(x=>x.code==='NS').length,
+      weekend:inw.filter(x => x.grp === 1 && [0,6].includes(toDate(x.date).getUTCDay())).length,
+      sickOccasions:inw.filter(x=>x.sickStart).length, attendance:worked+absent ? worked/(worked+absent) : 0,
+      paid:sum(x=>x.paid), estimated:inw.filter(x=>x.est).length, missing:inw.filter(x=>x.miss).length,
+      noData:inw.filter(x=>x.noData).length, hasPay, hasSw, hasRoster:Object.keys(ros).length > 0};
+  }
+
+  // Future leave from the roster: blocks of the same leave code, joined across days that are not worked.
+  function leavePlan(db, id, today) {
+    const src = (db.plan || {})[id] || {}, dates = Object.keys(src).map(Number).filter(d => d >= today).sort((a,b) => a-b);
+    const grp = c => CODES[c] ? CODES[c][0] : 0, isLeave = c => grp(c) >= 2 && grp(c) <= 6, blocks = [];
+    let open = null;
+    for (const d of dates) {
+      const c = src[d];
+      if (isLeave(c)) {
+        if (open && open.code === c) { open.to = d; open.days++; }
+        else blocks.push(open = {code:c, from:d, to:d, days:1, back:null});
+      } else if (grp(c) === 1 || grp(c) === 7) open = null;
+    }
+    for (const b of blocks) b.back = dates.find(d => d > b.to && grp(src[d]) === 1) || null;
+    return {codes:src, from:dates[0] || null, to:dates.length ? dates[dates.length-1] : null, blocks};
+  }
+
+  // Statewide full-day Queensland public holidays (qld.gov.au). District show days and the Christmas Eve part-day are not included.
+  const HOLIDAYS = {};
+  [['2026-01-01',"New Year's Day"],['2026-01-26','Australia Day'],['2026-04-03','Good Friday'],['2026-04-04','Easter Saturday'],['2026-04-05','Easter Sunday'],
+   ['2026-04-06','Easter Monday'],['2026-04-25','Anzac Day'],['2026-05-04','Labour Day'],['2026-10-05',"King's Birthday"],['2026-12-25','Christmas Day'],
+   ['2026-12-26','Boxing Day'],['2026-12-28','Boxing Day holiday'],['2027-01-01',"New Year's Day"],['2027-01-26','Australia Day'],['2027-03-26','Good Friday'],
+   ['2027-03-27','Easter Saturday'],['2027-03-28','Easter Sunday'],['2027-03-29','Easter Monday'],['2027-04-26','Anzac Day'],['2027-05-03','Labour Day'],
+   ['2027-10-04',"King's Birthday"],['2027-12-25','Christmas Day'],['2027-12-26','Boxing Day'],['2027-12-27','Christmas holiday'],['2027-12-28','Boxing Day holiday']]
+  .forEach(([d,n]) => HOLIDAYS[fromIso(d)] = n);
+  const UNPLANNED = [['SL',"Sick / carer's leave"],['CRO','Called CRO absent'],['UL','Unpaid leave'],['A','Absent without leave'],['PD','Pressing domestic need']];
+
+  // Tours and absences come from payroll: a tour is a run of rostered days between days off (overtime on days off is not part of a tour).
+  function analysis(db, emp, start, end, today) {
+    const pay = db.payroll[emp.id] || {}, all = Object.keys(pay).map(Number).sort((a,b) => a-b);
+    if (!all.length) return null;
+    const rostered = d => pay[d] !== undefined && pay[d] !== 'RDO' && !/^[\d.]+[P*]*R/.test(pay[d]);
+    const code = d => { const j = pay[d]; if (/^[\d.]+[RP*]*$/.test(j)) return 'WORKED'; const b = j.split('/')[0].replace(/\*/g,'').trim(); return PMAP[b] || b; };
+    const unplanned = c => UNPLANNED.some(u => u[0] === c), absent = c => c !== 'WORKED' && c !== 'PH' && !(CODES[c] && CODES[c][0] === 7);
+    const last = Math.min(end, today), tours = [], tourOf = {};
+    let run = [];
+    const close = () => {
+      if (!run.length) return;
+      const t = {from:run[0], to:run[run.length-1], days:run.length, codes:run.map(code)};
+      t.absences = t.codes.filter(absent).length;
+      t.status = !t.absences ? 'full' : t.codes.some(unplanned) ? 'unplanned' : 'planned';
+      t.work = t.days - t.codes.filter(c => c === 'PH').length;   // public holidays not worked are not shifts to attend
+      t.whole = t.work > 0 && t.absences === t.work;
+      run.forEach((d,i) => tourOf[d] = {no:i+1, of:run.length});
+      if (t.from >= start && t.to <= last) tours.push(t);
+      run = [];
+    };
+    for (let d = all[0]; d <= all[all.length-1]; d++) { if (rostered(d)) run.push(d); else close(); }
+    close();
+    const list = []; let rosteredDays = 0, partDay = 0, open = false, occasions = [];
+    for (let d = start; d <= last; d++) {
+      if (!rostered(d)) continue;
+      rosteredDays++;
+      if (pay[d].includes('*')) partDay++;
+      const c = code(d);
+      if (!unplanned(c)) { open = false; continue; }
+      const t = tourOf[d], ph = [-1,0,1].filter(o => HOLIDAYS[d+o]).map(o => ({offset:o, name:HOLIDAYS[d+o]}));
+      const x = {date:d, code:c, no:t.no, of:t.of, first:t.no === 1, last:t.no === t.of, ph};
+      list.push(x);
+      if (!open) occasions.push([]);
+      occasions[occasions.length-1].push(x); open = true;
+    }
+    const covered = all.filter(d => d >= start && d <= last);
+    return {tours, list, occasions, rosteredDays, partDay, from:covered[0] || null, to:covered.length ? covered[covered.length-1] : null};
+  }
+
+  return {analysis, UNPLANNED, HOLIDAYS, leavePlan, GROUPS, CODES, MON, toDate, toSerial, fmt, iso, fromIso, yearBack, empty, ingest, directory, report};
+})();
+
+
+window.__sb=db;window.__uid=()=>user.id;
+(() => {
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const now = new Date(), TODAY = Core.toSerial(now.getFullYear(), now.getMonth(), now.getDate());
+let db, dir = [];
+
+// ---- storage (Supabase, own rows only; the plan is packed to keep it small)
+const SBC = window.__sb;
+const packPlan = p => { const o = {}; for (const id in p) { const ks = Object.keys(p[id]).map(Number).sort((a,b)=>a-b); if (!ks.length) continue;
+  const flat = ks.every((k,i) => k === ks[0]+i); o[id] = flat ? {s:ks[0], c:ks.map(k=>p[id][k]).join(',')} : p[id]; } return o; };
+const unpackPlan = p => { const o = {}; for (const id in p) { const v = p[id]; if (v && v.c !== undefined && v.s !== undefined) { const m = {}; v.c.split(',').forEach((c,i) => m[v.s+i] = c); o[id] = m; } else o[id] = v; } return o; };
+async function stored() { const r = await SBC.from('ib_attendance').select('part,data'); if (r.error) throw r.error; if (!r.data.length) return null;
+  const o = Core.empty(); for (const x of r.data) { if (x.part === 'meta') Object.assign(o, x.data); else if (x.part === 'plan') o.plan = unpackPlan(x.data); else o[x.part] = x.data; } return o; }
+async function save() { try { const uid = window.__uid(), at = new Date().toISOString();
+  const rows = [['meta',{employees:db.employees,people:db.people,log:db.log,updated:db.updated,version:db.version}],['payroll',db.payroll],['swipes',db.swipes],['plan',packPlan(db.plan||{})]]
+    .map(([part,data]) => ({user_id:uid, part, data, updated_at:at}));
+  const r = await SBC.from('ib_attendance').upsert(rows); if (r.error) throw r.error; return true; } catch (e) { console.error(e); saveError = e.message || String(e); return false; } }
+let saveError = '';
+
+// ---- report drawing (A4 page in points, origin top-left)
+function draw(emp, rep, start, end) {
+  const W = 595.3, H = 841.9, M = 28, o = [];
+  const NAVY='#14263F', INK='#1F2933', MUTE='#6B7785', RULE='#DCE1E7', PANEL='#F4F6F8', ACC='#C8963E', OTF='#1F7A4D', RED='#D71920';
+  const T = (x,y,s,size=8,col=INK,anchor='start',bold=false) => o.push(`<text x="${x}" y="${y}" font-size="${size}" fill="${col}" text-anchor="${anchor}"${bold?' font-weight="700"':''}>${esc(s)}</text>`);
+  const box = (x,y,w,h,fill,r=1.6,stroke) => o.push(`<rect x="${x}" y="${y}" width="${Math.max(w,0)}" height="${Math.max(h,0)}" rx="${r}" fill="${fill}"${stroke?` stroke="${stroke}" stroke-width="1.1"`:''}/>`);
+  const line2 = (x,y1,y2,col) => o.push(`<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${col}" stroke-width=".5"/>`);
+  const line = (x1,y,x2,col=RULE,w=.6) => o.push(`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${col}" stroke-width="${w}"/>`);
+  const section = (x,y,w,t) => { T(x,y,t.toUpperCase(),8.5,NAVY,'start',true); line(x,y+4,x+w,NAVY,1); };
+  const n1 = v => v.toFixed(1), num = v => Math.round(v).toLocaleString('en-AU');
+
+  box(0,0,W,70,NAVY,0); box(0,70,W,3,ACC,0);
+  T(M,23,'IRONBARK No.1 UNDERGROUND',8,ACC,'start',true); T(M,45,'Employee Attendance Report',21,'#fff','start',true);
+  T(M,60,`Period: ${Core.fmt(start,true)} to ${Core.fmt(end,true)}`,9.5,'#C5CFDD');
+  T(W-M,31,`${emp.first} ${emp.last}`,17,'#fff','end',true);
+  T(W-M,46,[emp.position, emp.crew && emp.crew+' Crew'].filter(Boolean).join('  |  '),9.5,'#C5CFDD','end');
+  T(W-M,60,emp.id.startsWith('S:') ? 'No employee ID' : 'Employee ID '+emp.id,9.5,'#C5CFDD','end');
+
+  const cards = [[rep.worked,'Days worked'],[num(rep.hours),'Hours on site'],[rep.hasPay?num(rep.paid):'n/a','Paid hours*'],[n1(rep.weeks?rep.hours/rep.weeks:0),'Avg hours / week'],
+    [rep.count(2),"Sick / carer's days"],[rep.count(3),'Annual leave days'],[rep.longest,'Longest run (days)']];
+  const cw = (W-2*M-30)/7;
+  cards.forEach(([v,l],i) => { const x = M+i*(cw+5); box(x,82,cw,37,PANEL,3); T(x+cw/2,101,v,17,NAVY,'middle',true); T(x+cw/2,113,l,7.2,MUTE,'middle'); });
+
+  box(M,125,W-2*M,26,'#E6F2EC',3); box(M,125,4,26,OTF,1); T(M+12,141,'OVERTIME',9,OTF,'start',true);
+  [[rep.ot,'shifts in total'],[n1(rep.otHours),'hours in total'],[(rep.weeks?rep.ot/rep.weeks:0).toFixed(2),'shifts per week (avg)'],
+   [n1(rep.weeks?rep.otHours/rep.weeks:0),'hours per week (avg)'],[rep.hours?Math.round(100*rep.otHours/rep.hours)+'%':'0%','of site hours']]
+  .forEach(([v,l],i) => { const x = M+72+i*(W-2*M-72)/5; T(x,143,v,13,NAVY,'start',true); T(x+String(v).length*6.6+5,142,l,7.2,MUTE); });
+
+  const top = 168, dw = 28, LW = 179, RW = 334, tw = 28, cell = (LW-dw)/7, cellR = (RW-dw-2*tw)/7, LX = M+20, RX = W-M-RW;
+  const weeks = rep.days.length/7, rh = Math.min(9.4, 498/weeks), fs = Math.min(6.3, rh*.7);
+  section(M,top,LW+20,'Daily roster'); section(RX,top,RW,'Hours: on site | paid');
+  const hy = top+15;
+  ['Wed','Thu','Fri','Sat','Sun','Mon','Tue'].forEach((n,i) => { T(LX+dw+cell*(i+.5),hy,n,7,MUTE,'middle',true); T(RX+dw+cellR*(i+.5),hy,n,7,MUTE,'middle',true); });
+  T(LX+dw-4,hy,'Week of',7,MUTE,'end',true); T(RX+dw-4,hy,'Week of',7,MUTE,'end',true); T(RX+RW-tw,hy,'Site',7,NAVY,'end',true); T(RX+RW,hy,'Paid*',7,MUTE,'end',true);
+  let y = hy+4, prev = null;
+  for (let w = 0; w < weeks; w++, y += rh) {
+    const wk = rep.days.slice(w*7,w*7+7), d0 = wk[0].date, inw = wk.filter(x=>x.inw);
+    const m = Core.MON[Core.toDate(inw.length ? inw[inw.length-1].date : d0).getUTCMonth()], ty = y+rh/2+fs*.36;
+    if (m !== prev) { if (prev) { line(M,y,LX+LW,'#B4BDC8',.5); line(RX,y,W-M,'#B4BDC8',.5); } T(M,ty,m.toUpperCase(),Math.min(6.8,rh*.75),NAVY,'start',true); prev = m; }
+    T(LX+dw-4,ty,Core.fmt(d0),fs,MUTE,'end'); T(RX+dw-4,ty,Core.fmt(d0),fs,MUTE,'end');
+    wk.forEach((x,i) => {
+      if (!x.inw) return;
+      const lx = LX+dw+cell*i+.5, rx = RX+dw+cellR*i+.5, ot = x.code==='OT';
+      if (x.grp) { const G = Core.GROUPS[x.grp]; box(lx,y+.5,cell-1,rh-1, ot?OTF:G[1]); if (x.grp!==9) T(lx+cell/2-.5,ty,x.code,fs,ot?'#fff':G[2],'middle',true); }
+      box(rx,y+.5,cellR-1,rh-1, x.hrs>0 ? (x.est?'#FBE3B0':ot?OTF:'#EAF4E8') : '#F7F8F9');
+      const dark = x.hrs>0 && ot && !x.est;
+      if (x.hrs > 0) T(rx+cellR*.45,ty,n1(x.hrs),fs,x.est?'#6E4B00':dark?'#fff':INK,'end',true);
+      const paid = x.paid > 0 ? n1(x.paid) : (!x.pay && x.hrs > 0) ? '–' : (x.pay === 'RDO' && x.hrs > 0) ? '0.0' : '';
+      if (x.hrs > 0 || paid) line2(rx+cellR*.52,y+2,y+rh-2,dark?'#7FB99A':'#C3CAD2');
+      if (paid) T(rx+cellR*.93,ty,paid,fs,dark?'#D5EBDF':MUTE,'end');
+      if (x.miss && $('a_hl').checked) { box(lx,y+.5,cell-1,rh-1,'none',1.6,RED); box(rx,y+.5,cellR-1,rh-1,'none',1.6,RED); }
+    });
+    const t = rep.weekTotals[w], p = wk.reduce((a,x)=>a+x.paid,0), ts = Math.min(6.6,rh*.72);
+    T(RX+RW-tw,ty,t?n1(t):'–',ts,t?NAVY:'#A0AAB4','end',true); T(RX+RW,ty,p?n1(p):'–',ts,p?MUTE:'#A0AAB4','end',true);
+  }
+
+  y += 11; let x = M;
+  const key = (fill,label,stroke) => { const wd = 21+label.length*3.2; if (x+wd > W-M) { x = M; y += 10; } box(x,y-6,8,7,fill,1.5,stroke); T(x+11,y,label,7,MUTE); x += wd; };
+  key(Core.GROUPS[1][1],'Worked (DS day, NS night, WK shift not known)'); key(OTF,'Overtime');
+  [2,3,4,5,6,7,8,10].filter(g => rep.count(g)).forEach(g => key(Core.GROUPS[g][1], Core.GROUPS[g][0]));
+  key(Core.GROUPS[9][1],'Rostered off'); key('#FBE3B0','Estimated hours'); key('none','Missing data',RED);
+
+  const by = y+20, cw3 = (W-2*M-32)/3, X1 = M, X2 = M+cw3+16, X3 = M+2*(cw3+16);
+  section(X1,by,cw3,'Where the days went'); section(X2,by,cw3,'Work pattern'); section(X3,by,cw3,'Data gaps and checks');
+  const items = [['Worked',rep.worked,OTF],['Rostered off',rep.count(9),'#C3CAD2']].concat(
+    [3,2,6,4,5,7,8,10].filter(g=>rep.count(g)).map(g=>[Core.GROUPS[g][0].replace(' leave','').replace('Long service','Long service'),rep.count(g),Core.GROUPS[g][1]]));
+  const tot = items.reduce((a,i)=>a+i[1],0) || 1;
+  let yy = by+16; const step = Math.min(11.5, 70/Math.max(items.length,6));
+  items.forEach(([n,v,c]) => { T(X1,yy,n,7.8); const bw = cw3-105; box(X1+66,yy-6,bw,6,PANEL,2); if (v) box(X1+66,yy-6,Math.max(2,bw*v/tot),6,c,2);
+    T(X1+cw3-18,yy,v,7.8,INK,'end',true); T(X1+cw3,yy,Math.round(100*v/tot)+'%',7,MUTE,'end'); yy += step; });
+  const rows = (X, pairs) => { let yy = by+16; pairs.forEach(([k,v]) => { T(X,yy,k,7.8); T(X+cw3,yy,v,7.8,INK,'end',true); line(X,yy+3.5,X+cw3,RULE,.4); yy += 11.5; }); };
+  rows(X2, [['Day / night shifts',`${rep.dayShifts} / ${rep.nightShifts}`],['Highest week (hours)',n1(Math.max(0,...rep.weekTotals))],
+    ["Sick / carer's occasions",rep.sickOccasions],['Attendance rate',(100*rep.attendance).toFixed(1)+'%']]);
+  const why = k => rep.inw.filter(x=>x.miss && x.why && x.why.includes(k)).length, iss = k => rep.inw.filter(x=>x.issue===k).length;
+  rows(X3, [['Worked, no usable swipe',why('noSwipe')],['No payroll record',why('noPay')],['Worked, payroll shows RDO',why('payRdo')],
+    ['No data from any source',rep.noData],...(rep.hasRoster ? [['Roster differs from payroll',iss('rosterDiff')]] : []),
+    ['Longest run dates', rep.longest ? `${Core.fmt(rep.runStart)} – ${Core.fmt(rep.runEnd)}` : '–']]);
+
+  line(M,808,W-M,RULE,.8);
+  const src = [rep.hasPay&&'payroll attendance history', rep.hasSw&&'gate swipes', rep.hasRoster&&'IB1 roster'].filter(Boolean).join(', ');
+  T(M,818,`Sources: ${src || 'none'}. Averages and overtime use time on site. ${rep.estimated} days estimated from the code. Red border: ${rep.missing} days with missing data.`,6.8,MUTE);
+  T(M,827,'*Paid hours are from payroll, cover only dates with a payroll record and are not the same measure as time on site.',6.8,MUTE);
+  T(W-M,836,`CONFIDENTIAL – contains personal information  |  Prepared ${Core.fmt(TODAY,true)}`,6.8,MUTE,'end',true);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="Carlito, Calibri, 'Segoe UI', Arial, sans-serif">${o.join('')}</svg>`;
+}
+
+// ---- page 2: colour key and code definitions
+const DESC = {DS:'Day shift',NS:'Night shift',OT:'Overtime (shift worked on a rostered day off)',SU:'Step up',WK:'Worked, day or night not known',
+  SL:"Sick / carer's leave",CRO:'Called CRO absent',AL:'Annual leave',LSL:'Long service leave',WC:'WorkCover, off site',LD:'WorkCover, light duties',
+  NWR:'Non-work related injury',NWRI:'Non-work related injury (assumed meaning)',CL:'Compassionate leave',PL:'Parental leave',UL:'Unpaid leave',LTL:'Long term leave',
+  SC:'Salary continuance',JUR:'Jury duty',STD:'Stand down',INCL:'Inclement weather',A:'Absent without leave',DIL:'Day off in lieu of overtime',LEIS:'Leisure day',
+  SP:'Special leave',CSL:'Community service leave',PD:'Pressing domestic need',TL:'Training / study leave',MR:'Mines rescue',INDUC:'Induction (assumed meaning)',
+  IND:'Induction, new starter',MEU:'Mining and Energy Union business',SSHR:'Site Senior Health Representative',ARGO:'ARGO start date',PH:'Public holiday',
+  RDO:'Rostered day off',END:'End of employment',V:'Vacant'};
+const PAYCODE = {SL:'PS, PSC, US, PSPO, M',LSL:'LS',WC:'W',MR:'R',TL:'STDY',MEU:'U, PU, UN, UB',STD:'SD, SDWP, X, XB',SC:'Z, ZZ',JUR:'JY',LEIS:'LD',
+  PL:'ML, MLH, MLP, PPL',PH:'UP',AL:'ALPO',SP:'IT'};
+function drawKey(emp, pageNo, pages) {
+  const W = 595.3, H = 841.9, M = 28, o = [], NAVY='#14263F', INK='#1F2933', MUTE='#6B7785', RULE='#DCE1E7';
+  const T = (x,y,s,size=8,col=INK,anchor='start',bold=false) => o.push(`<text x="${x}" y="${y}" font-size="${size}" fill="${col}" text-anchor="${anchor}"${bold?' font-weight="700"':''}>${esc(s)}</text>`);
+  const box = (x,y,w,h,fill,r=1.6,stroke) => o.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"${stroke?` stroke="${stroke}" stroke-width="1.1"`:''}/>`);
+  const line = (x1,y,x2,col=RULE,w=.6) => o.push(`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${col}" stroke-width="${w}"/>`);
+  const section = (y,t) => { T(M,y,t.toUpperCase(),9,NAVY,'start',true); line(M,y+4,W-M,NAVY,1); };
+  box(0,0,W,56,NAVY,0); box(0,56,W,3,'#C8963E',0);
+  T(M,36,'Colour key and definitions',18,'#fff','start',true); T(W-M,36,`${emp.first} ${emp.last}`,11,'#C5CFDD','end');
+
+  section(80,'Colour key');
+  const G = Core.GROUPS, keys = [[G[1][1],'Worked'],['#1F7A4D','Overtime'],[G[2][1],"Sick / carer's"],[G[3][1],'Annual leave'],[G[4][1],'Long service leave'],
+    [G[5][1],'Injury / WorkCover'],[G[6][1],'Other / unpaid leave'],[G[7][1],'Training and duties'],[G[8][1],'Public holiday'],[G[9][1],'Rostered off'],
+    [G[10][1],'Not employed'],[G[11][1],'Unrecognised code'],['#FBE3B0','Estimated hours'],['none','Missing data','#D71920']];
+  keys.forEach(([c,l,s],i) => { const x = M+(i%4)*(W-2*M)/4, y = 98+Math.floor(i/4)*16; box(x,y-8,16,10,c,2,s); T(x+22,y,l,8.5); });
+
+  section(168,'Codes');
+  const cols = [M, M+40, M+252, M+372, M+410];
+  ['Code','Meaning','Group','Hours¹','Payroll codes shown as this'].forEach((h,i) => T(cols[i],184,h,8,MUTE,'start',true));
+  let y = 196;
+  Object.keys(DESC).sort((a,b) => Core.CODES[a][0]-Core.CODES[b][0]).forEach(c => {
+    const [g,h] = Core.CODES[c], ot = c==='OT';
+    box(cols[0],y-7.5,30,9.6,ot?'#1F7A4D':G[g][1],2); T(cols[0]+15,y,c,7.5,ot?'#fff':g===9?'#4A5563':G[g][2],'middle',true);
+    T(cols[1],y,DESC[c],8); T(cols[2],y,G[g][0],8,MUTE); T(cols[3],y,h||'–',8); T(cols[4],y,PAYCODE[c]||'',8,MUTE); line(M,y+3.4,W-M,RULE,.4); y += 11.3;
+  });
+  T(M,y+4,'¹ Hours assumed for a shift with no usable gate swipe.  Payroll suffixes: R = worked on a rostered day off, P = worked on a public holiday, * = absence also recorded.',7,MUTE);
+
+  y += 24; section(y,'Definitions'); y += 17;
+  [['Hours on site','Time between gate swipes in and out, counted against the date the shift started.'],
+   ['Paid hours','Hours shown in the payroll attendance history. A dash means no payroll record for a worked day.'],
+   ['Estimated hours','No swipe, or a swipe over 16 hours, so the standard shift length is used.'],
+   ['Missing data','No usable swipe, no payroll record, no data at all, or worked while payroll shows RDO.'],
+   ['Overtime','Shifts worked on a rostered day off. Weekly averages are over every week in the period.'],
+   ['Attendance rate','Worked days divided by worked days plus leave and absence days (training and public holidays excluded).'],
+   ["Sick / carer's occasion",'A spell of sick days. Rostered days off inside the spell do not split it.'],
+   ['Longest run','Most consecutive days worked within the period.']]
+  .forEach(([k,v]) => { T(M,y,k,8,NAVY,'start',true); T(M+104,y,v,8); y += 12.5; });
+  line(M,808,W-M,RULE,.8); T(W-M,830,`CONFIDENTIAL – contains personal information  |  Page ${pageNo} of ${pages}`,6.8,MUTE,'end',true);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="Carlito, Calibri, 'Segoe UI', Arial, sans-serif">${o.join('')}</svg>`;
+}
+
+// ---- planned leave page (future leave recorded in the roster)
+function drawPlan(emp, pageNo, pages) {
+  const W = 595.3, H = 841.9, M = 28, o = [], NAVY='#14263F', INK='#1F2933', MUTE='#6B7785', RULE='#DCE1E7', PANEL='#F4F6F8';
+  const T = (x,y,s,size=8,col=INK,anchor='start',bold=false) => o.push(`<text x="${x}" y="${y}" font-size="${size}" fill="${col}" text-anchor="${anchor}"${bold?' font-weight="700"':''}>${esc(s)}</text>`);
+  const box = (x,y,w,h,fill,r=1.6,stroke) => o.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"${stroke?` stroke="${stroke}" stroke-width="1.1"`:''}/>`);
+  const line = (x1,y,x2,col=RULE,w=.6) => o.push(`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${col}" stroke-width="${w}"/>`);
+  const section = (y,t) => { T(M,y,t.toUpperCase(),9,NAVY,'start',true); line(M,y+4,W-M,NAVY,1); };
+  const p = Core.leavePlan(db, emp.id, TODAY), G = Core.GROUPS, grp = c => Core.CODES[c] ? Core.CODES[c][0] : 0;
+  box(0,0,W,70,NAVY,0); box(0,70,W,3,'#C8963E',0);
+  T(M,23,'IRONBARK No.1 UNDERGROUND',8,'#C8963E','start',true); T(M,45,'Planned Leave',21,'#fff','start',true);
+  T(M,60,p.from ? `From ${Core.fmt(p.from,true)} to ${Core.fmt(p.to,true)} (end of loaded roster)` : 'No roster loaded',9.5,'#C5CFDD');
+  T(W-M,31,`${emp.first} ${emp.last}`,17,'#fff','end',true);
+  T(W-M,60,emp.id.startsWith('S:') ? 'No employee ID' : 'Employee ID '+emp.id,9.5,'#C5CFDD','end');
+  const footer = () => { line(M,808,W-M,RULE,.8);
+    T(M,818,'Source: IB1 roster. Shows leave entered in the roster when it was loaded; it is not a record of approval.',6.8,MUTE);
+    T(W-M,836,`CONFIDENTIAL – contains personal information  |  Page ${pageNo} of ${pages}`,6.8,MUTE,'end',true); };
+  const done = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="Carlito, Calibri, 'Segoe UI', Arial, sans-serif">${o.join('')}</svg>`;
+  if (!p.from) { T(M,110,'No future roster is held for this person. Add the latest IB1 Roster file to show planned leave.',10); footer(); return done(); }
+
+  const total = p.blocks.reduce((a,b)=>a+b.days,0), al = p.blocks.filter(b=>b.code==='AL').reduce((a,b)=>a+b.days,0), next = p.blocks[0];
+  [[total,'Leave days planned'],[al,'Annual leave days'],[p.blocks.length,'Leave periods'],[next?Core.fmt(next.from,true):'None','Next leave starts'],
+   [next?Math.max(next.from-TODAY,0):'–','Days until then']].forEach(([v,l],i) => { const cw=(W-2*M-20)/5, x=M+i*(cw+5);
+     box(x,84,cw,40,PANEL,3); T(x+cw/2,104,v,16,NAVY,'middle',true); T(x+cw/2,117,l,7.5,MUTE,'middle'); });
+
+  section(146,'Calendar');
+  const x0 = M+44, cw = (W-M-x0)/31; let y = 166;
+  for (let d=1; d<=31; d++) T(x0+cw*(d-.5),y-4,d,6.5,MUTE,'middle',true);
+  const first = Core.toDate(p.from), last = Core.toDate(p.to);
+  for (let k = first.getUTCFullYear()*12+first.getUTCMonth(); k <= last.getUTCFullYear()*12+last.getUTCMonth(); k++, y+=18) {
+    const yr = Math.floor(k/12), mo = k%12, n = new Date(Date.UTC(yr,mo+1,0)).getUTCDate();
+    T(M,y+10.5,`${Core.MON[mo]} ${yr}`,7.8,NAVY,'start',true);
+    for (let d=1; d<=n; d++) {
+      const s = Core.toSerial(yr,mo,d), x = x0+cw*(d-1)+.6;
+      if (s < p.from || s > p.to) continue;
+      const c = p.codes[s] || '', g = grp(c), leave = g>=2 && g<=6;
+      box(x,y,cw-1.2,16, leave ? G[g][1] : g===8 ? G[8][1] : g===7 ? G[7][1] : g===1 ? '#E3F0E0' : '#F4F5F7', 2);
+      if (c && c!=='RDO') T(x+(cw-1.2)/2,y+10.5,c,leave?7:6,leave?G[g][2]:g===1?'#5E7A59':INK,'middle',leave);
+    }
+  }
+  y += 6; let x = M;
+  const key = (fill,label) => { box(x,y-6,8,7,fill,1.5); T(x+11,y,label,7,MUTE); x += 24+label.length*3.2; };
+  [...new Set(p.blocks.map(b=>grp(b.code)))].forEach(g => key(G[g][1],G[g][0]));
+  key('#E3F0E0','Rostered shift (DS / NS)'); key('#F4F5F7','Rostered off'); key(G[8][1],'Public holiday');
+
+  y += 26; section(y,'Leave periods'); y += 18;
+  const cols = [M, M+120, M+215, M+310, M+390];
+  ['Type','First day','Last day','Leave days','Next shift back'].forEach((h,i)=>T(cols[i],y,h,8,MUTE,'start',true)); y += 14;
+  if (!p.blocks.length) T(M,y,`No leave is recorded in the roster up to ${Core.fmt(p.to,true)}.`,9);
+  const room = Math.floor((796-y)/13);
+  p.blocks.slice(0, p.blocks.length > room ? room-1 : room).forEach(b => { const g = grp(b.code);
+    box(cols[0],y-7,8,8,G[g][1],1.5); T(cols[0]+12,y,G[g][0]+' ('+b.code+')',8.5);
+    T(cols[1],y,Core.fmt(b.from,true),8.5); T(cols[2],y,Core.fmt(b.to,true),8.5); T(cols[3],y,b.days,8.5,INK,'start',true);
+    T(cols[4],y,b.back?Core.fmt(b.back,true):'Beyond roster',8.5); line(M,y+4,W-M,RULE,.4); y += 13; });
+  if (p.blocks.length > room) T(M,y,`${p.blocks.length-room+1} later leave periods not listed; see the calendar above.`,8,MUTE);
+  footer(); return done();
+}
+
+// ---- absence and tour analysis page
+function drawAnalysis(emp, start, end, pageNo, pages) {
+  const W = 595.3, H = 841.9, M = 28, o = [], NAVY='#14263F', INK='#1F2933', MUTE='#6B7785', RULE='#DCE1E7', PANEL='#F4F6F8';
+  const T = (x,y,s,size=8,col=INK,anchor='start',bold=false) => o.push(`<text x="${x}" y="${y}" font-size="${size}" fill="${col}" text-anchor="${anchor}"${bold?' font-weight="700"':''}>${esc(s)}</text>`);
+  const box = (x,y,w,h,fill,r=1.6) => o.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`);
+  const line = (x1,y,x2,col=RULE,w=.6) => o.push(`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${col}" stroke-width="${w}"/>`);
+  const section = (y,t) => { T(M,y,t.toUpperCase(),9,NAVY,'start',true); line(M,y+4,W-M,NAVY,1); };
+  const cards = (y,list) => { const cw = (W-2*M-5*(list.length-1))/list.length; list.forEach(([v,l],i) => { const x = M+i*(cw+5); box(x,y,cw,38,PANEL,3); T(x+cw/2,y+19,v,16,NAVY,'middle',true); T(x+cw/2,y+31,l,7.2,MUTE,'middle'); }); };
+  const pct = (a,b) => b ? Math.round(100*a/b)+'%' : '–';
+  const a = Core.analysis(db, emp, start, end, TODAY);
+  box(0,0,W,70,NAVY,0); box(0,70,W,3,'#C8963E',0);
+  T(M,23,'IRONBARK No.1 UNDERGROUND',8,'#C8963E','start',true); T(M,45,'Absence and Tour Analysis',21,'#fff','start',true);
+  T(M,60,a && a.from ? `Payroll records from ${Core.fmt(a.from,true)} to ${Core.fmt(a.to,true)}` : 'No payroll records in this period',9.5,'#C5CFDD');
+  T(W-M,31,`${emp.first} ${emp.last}`,17,'#fff','end',true);
+  T(W-M,60,emp.id.startsWith('S:') ? 'No employee ID' : 'Employee ID '+emp.id,9.5,'#C5CFDD','end');
+  const done = () => { line(M,808,W-M,RULE,.8);
+    T(M,818,"A tour is a run of rostered days in payroll between days off; overtime on days off is not part of it. Only tours wholly inside the period are counted.",6.8,MUTE);
+    T(M,827,'Public holidays are statewide Queensland dates (qld.gov.au), 2026–2027; district show days are not included.',6.8,MUTE);
+    T(W-M,836,`CONFIDENTIAL – contains personal information  |  Page ${pageNo} of ${pages}`,6.8,MUTE,'end',true);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="Carlito, Calibri, 'Segoe UI', Arial, sans-serif">${o.join('')}</svg>`; };
+  if (!a || !a.from) { T(M,110,'This analysis needs payroll attendance history for the person and period.',10); return done(); }
+
+  const n = f => a.tours.filter(f).length, full = n(t=>t.status==='full'), unp = n(t=>t.status==='unplanned'), pln = n(t=>t.status==='planned');
+  const GOOD='#1F7A4D', BAD='#E57373', PLAN='#6FA8DC';
+  section(94,'Full tour completion');
+  cards(106,[[a.tours.length,'Tours rostered'],[full,'Completed in full'],[pct(full,a.tours.length),'Completion rate'],[unp,'Broken by unplanned absence'],
+    [pln,'Broken by planned leave only'],[pct(full,full+unp),'Rate excl. planned leave']]);
+  // one tile per tour
+  const per = 13, tw = (W-2*M-3*(per-1))/per; let y = 152;
+  a.tours.slice(0,39).forEach((t,i) => { const x = M+(i%per)*(tw+3), ty = y+Math.floor(i/per)*27;
+    box(x,ty,tw,24, t.status==='full'?GOOD:t.status==='unplanned'?BAD:PLAN, 3);
+    T(x+tw/2,ty+10,Core.fmt(t.from),7,'#fff','middle',true); T(x+tw/2,ty+19,`${t.work-t.absences}/${t.work}`,7.5,'#fff','middle'); });
+  y += Math.max(1,Math.ceil(Math.min(a.tours.length,39)/per))*27 + 8;
+  let x = M; [[GOOD,'Completed in full'],[BAD,'Unplanned absence'],[PLAN,'Planned leave only']].forEach(([c,l]) => { box(x,y-6,8,7,c,1.5); T(x+11,y,l,7,MUTE); x += 100; });
+  y += 11; T(M,y,`Tile: tour start date and days attended.  Whole tours missed: ${n(t=>t.whole)}.  Shifts with a part-day absence: ${a.partDay}.${a.tours.length>39?'  First 39 tours shown.':''}`,7,MUTE);
+
+  const sick = a.list.filter(d => d.code==='SL' || d.code==='CRO'), nPh = l => l.filter(d=>d.ph.length).length;
+  y += 24; section(y,'Sick leave: start of tour, end of tour and public holidays');
+  cards(y+12,[[sick.length,"Sick / carer's days"],[sick.filter(d=>d.first).length,'On first day of tour'],[sick.filter(d=>d.last).length,'On last day of tour'],
+    [pct(sick.filter(d=>d.first||d.last).length,sick.length),'Share on first or last day'],[nPh(sick),'On or next to a public holiday']]);
+
+  y += 76; section(y,'Unplanned absence summary'); y += 18;
+  const c1 = [M, M+225, M+290, M+360, M+430, W-M];
+  ['Type','Days','Occasions','First day','Last day','By holiday'].forEach((h,i) => T(c1[i],y,h,8,MUTE,i?'end':'start',true));
+  const occ = code => a.occasions.filter(s => s.some(d=>d.code===code)).length;
+  const row = (label,l,oc,bold) => { y += 13; T(M,y,label,8.5,INK,'start',bold);
+    [l.length,oc,l.filter(d=>d.first).length,l.filter(d=>d.last).length,nPh(l)].forEach((v,i) => T(c1[i+1],y,v,8.5,v?INK:'#A0AAB4','end',bold)); line(M,y+4,W-M,RULE,.4); };
+  Core.UNPLANNED.forEach(([c,label]) => row(`${label} (${c})`, a.list.filter(d=>d.code===c), occ(c)));
+  row('All unplanned absence', a.list, a.occasions.length, true);
+  y += 15; T(M,y,`Unplanned absence rate: ${a.rosteredDays ? (100*a.list.length/a.rosteredDays).toFixed(1) : '0.0'}% (${a.list.length} of ${a.rosteredDays} rostered days).`,8.5,NAVY,'start',true);
+
+  y += 24; section(y,'Unplanned absence dates'); y += 18;
+  const c2 = [M, M+105, M+215, M+285, M+375];
+  ['Date','Type','Day of tour','Start / end','Public holiday'].forEach((h,i) => T(c2[i],y,h,8,MUTE,'start',true));
+  if (!a.list.length) T(M,y+14,'No unplanned absence in this period.',9);
+  const room = Math.floor((798-y)/12), shown = a.list.length > room ? a.list.slice(-(room-1)) : a.list;
+  shown.forEach(d => { y += 12; const day = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][Core.toDate(d.date).getUTCDay()];
+    T(c2[0],y,`${day} ${Core.fmt(d.date,true)}`,8); T(c2[1],y,(Core.UNPLANNED.find(u=>u[0]===d.code)||[,d.code])[1],8); T(c2[2],y,`${d.no} of ${d.of}`,8);
+    T(c2[3],y,[d.first&&'Start of tour',d.last&&'End of tour'].filter(Boolean).join(', ') || '–',8, d.first||d.last?'#B42318':MUTE,'start',d.first||d.last);
+    T(c2[4],y,d.ph.map(p => `${p.offset<0?'Day after':p.offset>0?'Day before':'On'} ${p.name}`).join(', ') || '–',8, d.ph.length?'#B42318':MUTE,'start',d.ph.length>0);
+    line(M,y+3.5,W-M,RULE,.4); });
+  if (shown.length < a.list.length) T(M,y+12,`${a.list.length-shown.length} earlier dates not listed; they are included in the totals.`,7.5,MUTE);
+  return done();
+}
+
+// ---- screen
+function current() { return dir.find(e => e.id === $('a_emp').value); }
+function fillEmployees() {
+  dir = Core.directory(db);
+  const q = $('a_find').value.trim().toLowerCase(), keep = $('a_emp').value || localStorage.getItem('ib-emp');
+  const match = dir.filter(e => !q || `${e.last}, ${e.first} ${e.id} ${e.crew} ${e.position}`.toLowerCase().includes(q));
+  const opt = e => `<option value="${esc(e.id)}">${esc(e.last)}, ${esc(e.first)}${e.crew?' – '+esc(e.crew):''}</option>`;
+  $('a_emp').innerHTML = match.filter(e => e.hasData).map(opt).join('');
+  if (match.some(e => e.hasData && e.id === keep)) $('a_emp').value = keep;
+}
+function render() {
+  const emp = current();
+  if (!emp) { $('a_page').innerHTML = '<p class="msg">Add files to build the data set, or clear the search box.</p>'; return; }
+  const start = Core.fromIso($('a_from').value), end = Core.fromIso($('a_to').value);
+  if (!(start <= end)) { $('a_page').innerHTML = '<p class="msg">The "From" date must be on or before the "To" date.</p>'; return; }
+  if (end - start > 731) { $('a_page').innerHTML = '<p class="msg">Choose a period of two years or less so it fits one page.</p>'; return; }
+  localStorage.setItem('ib-emp', emp.id);
+  const rep = Core.report(db, emp, start, end, 'swipes', TODAY);
+  const plan = $('a_plan').checked, ana = $('a_ana').checked, pages = 2 + plan + ana;
+  $('a_page').innerHTML = [draw(emp, rep, start, end), ...(ana ? [drawAnalysis(emp, start, end, 2, pages)] : []), ...(plan ? [drawPlan(emp, ana ? 3 : 2, pages)] : []), drawKey(emp, pages, pages)]
+    .map(svg => `<div class="sheet">${svg}</div>`).join('');
+  
+  const warn = [];
+  if (!rep.hasPay) warn.push('no payroll records'); if (!rep.hasSw) warn.push('no gate swipes (hours are estimated)'); if (!rep.hasRoster) warn.push('not on the loaded roster');
+  $('a_warn').textContent = warn.length ? 'This person has ' + warn.join(', ') + '.' : '';
+}
+function setPeriod(v) {
+  const t = Core.toDate(TODAY), y = t.getUTCFullYear(), m = t.getUTCMonth(); let a, b = TODAY;
+  if (v === '12') a = Core.yearBack(TODAY);
+  else if (v === '6' || v === '3') a = Core.toSerial(y, m - +v, t.getUTCDate()) + 1;
+  else if (v === 'ytd') a = Core.toSerial(y,0,1);
+  else if (v === 'fy') a = Core.toSerial(m >= 6 ? y : y-1, 6, 1);
+  else if (v === 'month') a = Core.toSerial(y,m,1);
+  else return;
+  $('a_from').value = Core.iso(a); $('a_to').value = Core.iso(b);
+}
+function dataPanel() {
+  const n = o => Object.keys(o).length, span = o => { let a = Infinity, b = -Infinity; for (const k in o) for (const d in o[k]) { a = Math.min(a,+d); b = Math.max(b,+d); } return a <= b ? `${Core.fmt(a,true)} to ${Core.fmt(b,true)}` : 'none'; };
+  $('a_stats').innerHTML = [['Payroll',db.payroll],['Gate swipes',db.swipes],['Roster (planned leave)',db.plan]].map(([k,o]) => `<tr><th>${k}</th><td>${n(o)} people</td><td>${span(o)}</td></tr>`).join('');
+  $('a_log').innerHTML = db.log.slice().reverse().map(l => `<tr><td>${new Date(l.when).toLocaleString('en-AU',{dateStyle:'short',timeStyle:'short'})}</td><td>${esc(l.file)}</td><td>${l.type}</td><td>${l.people}</td><td>${l.from?Core.fmt(l.from,true)+' – '+Core.fmt(l.to,true):''}</td><td>${l.added}</td><td>${l.changed}</td></tr>`).join('');
+}
+function refresh() { fillEmployees(); dataPanel(); render(); }
+
+async function addFiles(files) {
+  const out = [];
+  for (const f of files) {
+    $('a_status').textContent = `Reading ${f.name}…`; await new Promise(r => setTimeout(r, 30));
+    try {
+      if (f.name.toLowerCase().endsWith('.json')) {
+        const next = JSON.parse(await f.text());
+        if (!next.payroll || !next.swipes) throw new Error('This is not a data set backup.');
+        if (!confirm('Replace the whole data set with this backup?')) continue;
+        db = next; db.plan ||= {}; db.roster = {}; db.updated = Date.now(); out.push(`${f.name}: data set restored`);
+      } else {
+        const res = Core.ingest(db, XLSX, new Uint8Array(await f.arrayBuffer()), f.name);
+        out.push(`${f.name}: ` + res.map(r => `${r.type}, ${r.people} people, ${r.added} new and ${r.changed} updated day records`).join('; '));
+      }
+    } catch (e) { out.push(`${f.name}: NOT LOADED – ${e.message}`); }
+  }
+  const ok = await save();
+  if (!ok) out.push('NOT SAVED to Supabase: ' + saveError + '. Use "Back up data set" to keep a copy.'); else out.push('Saved.');
+  $('a_status').textContent = out.join('\n');
+  refresh();
+}
+function download(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+function exportExcel() {
+  const wb = XLSX.utils.book_new(), list = Core.directory(db).filter(e => e.hasData);
+  const sheet = (name, rows) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), name);
+  sheet('Employees', [['Employee ID','Last name','First name','Position','Crew']].concat(list.map(e=>[e.id.startsWith('S:')?'':+e.id,e.last,e.first,e.position,e.crew])));
+  const rows = [['Employee ID','Last name','First name','Date','Payroll entry','Planned roster code','Swipe hours']];
+  for (const e of list) {
+    const p = db.payroll[e.id]||{}, r = db.plan[e.id]||{}, s = e.swipeKey ? db.swipes[e.swipeKey] : {};
+    for (const d of [...new Set([...Object.keys(p),...Object.keys(r),...Object.keys(s)])].map(Number).sort((a,b)=>a-b))
+      rows.push([e.id.startsWith('S:')?'':+e.id, e.last, e.first, {t:'n',v:d,z:'dd-mmm-yy'}, p[d]||'', r[d]||'', s[d] ? +s[d].reduce((a,x)=>a+x[1],0).toFixed(2) : '']);
+  }
+  sheet('Daily data', rows);
+  XLSX.writeFile(wb, `Ironbark attendance data ${Core.iso(TODAY)}.xlsx`);
+}
+
+window.attInit = async function() {
+  try { db = (await stored()) || Core.empty(); } catch (e) { db = Core.empty(); $('a_status').textContent = 'Could not load the saved data: ' + (e.message||e) + ' (has attendance-setup.sql been run?)'; }
+  db.plan ||= {}; db.roster = {};
+  setPeriod('12'); fillEmployees();
+  dataPanel(); render();
+  if (window.__attBound) return; window.__attBound = true;
+  $('a_emp').onchange = $('a_hl').onchange = $('a_plan').onchange = $('a_ana').onchange = render;
+  $('a_find').oninput = () => { fillEmployees(); render(); };
+  $('a_preset').onchange = () => { setPeriod($('a_preset').value); render(); };
+  $('a_from').onchange = $('a_to').onchange = () => { $('a_preset').value = 'custom'; render(); };
+  $('a_file').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
+  const drop = $('a_wrap');
+  drop.ondragover = e => { e.preventDefault(); };
+  drop.ondrop = e => { e.preventDefault(); addFiles([...e.dataTransfer.files]); };
+  $('a_print').onclick = () => { pageStyle('@page{size:A4 portrait;margin:0}'); window.print(); };
+  $('a_backup').onclick = () => download(`Ironbark attendance data ${Core.iso(TODAY)}.json`, new Blob([JSON.stringify(db)], {type:'application/json'}));
+  $('a_excel').onclick = exportExcel;
+};
+})();
 
 </script></body></html>

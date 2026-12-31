@@ -20,3 +20,10 @@ Single-page browser tool: load the IB1 Roster and the manning summary workbook, 
 Choose the new IB1 Roster (the manning file can be left empty to re-use the saved manning numbers). Each upload is saved as a new data set; pick any of them from the list.
 
 **Do not add workbooks or exports to the repository.** The repository is public.
+
+
+## Employee leave report and Future leave tabs
+
+- **Employee leave report** is the Ironbark Attendance report (12-month attendance, absence and tour analysis, planned leave, colour key). Load the Onsite Hours Report (gate swipes), the Attendance History (Pulse) payroll report and the IB1 Roster on the tab; the data set is saved to Supabase table `ib_attendance` (run `attendance-setup.sql` once).
+- **Future leave** counts people off each day from the IB1 Roster only, using the named roster held in `ib_roster_people` (run `people-setup.sql` once).
+- No personal data is stored in this repository.

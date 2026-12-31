@@ -33,8 +33,10 @@ details{border:1px solid #d8dee8;border-radius:6px;margin:6px 0;padding:6px 10px
 .key b{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;background:var(--t)}
 .chip{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;border:1px solid #b9c4d0}
 #status{position:sticky;top:0;z-index:2;padding:8px 20px;background:#fff6d6;border-bottom:1px solid #e5d58a}#status.err{background:#fbdcd8}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{background:#fff;color:#1f4e79}.tabs button.on{background:#1f4e79;color:#fff}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:14px}table.emp td{min-width:30px;font-size:11px;padding:3px 2px}table.emp td.na{background:#f4f6f9}table.emp th{font-size:11px}.gap{width:14px;background:none}
 [hidden]{display:none!important}
-@media print{header,#status,.noprint,#login,#data,#backup{display:none!important}body{background:#fff}section{border:0;padding:0}main{max-width:none}details{break-inside:avoid}}
+@media print{header,#status,.noprint,#login,#data,#backup,#people,.tabs{display:none!important}body{background:#fff}section{border:0;padding:0}main{max-width:none}details{break-inside:avoid}}
 </style></head><body>
 <header><b>Manning Analysis Tool</b><button class="alt" id="out" hidden>Sign out</button></header>
 <div id="status" hidden></div>
@@ -44,6 +46,8 @@ details{border:1px solid #d8dee8;border-radius:6px;margin:6px 0;padding:6px 10px
 <p class="muted">Use your Browser Tools sign-in.</p></section>
 
 <div id="app" hidden>
+<nav class="tabs noprint"><button data-t="manning" class="on">Manning report</button><button data-t="emp">Employee leave report</button><button data-t="fut">Future leave</button></nav>
+<div id="t-manning">
 <section id="data" class="noprint"><h2>Roster and manning data</h2>
 <p class="muted">Choose the two workbooks. They are read in this browser; only area, crew, position and roster codes are kept. Names and employee IDs are never read or saved.</p>
 <div class="row"><label>IB1 Roster workbook <input type="file" id="fr" accept=".xlsx,.xlsm"></label><label>Manning summary workbook (IB UG CREWS) <input type="file" id="fm" accept=".xlsx,.xlsm"></label></div>
@@ -57,6 +61,13 @@ details{border:1px solid #d8dee8;border-radius:6px;margin:6px 0;padding:6px 10px
 <label>View <select id="view"><option value="full">Full report</option><option value="dev">Development only</option></select></label><button class="alt" id="print">Print / save as PDF</button></div></section>
 <section id="report"></section>
 </div>
+</div>
+<section id="people" class="noprint" hidden><h2>Roster with names</h2>
+<p class="muted">The two leave reports are about named people, so they read the IB1 Roster with names and IDs. That roster is kept in this browser on this device only. It is never uploaded to Supabase or backed up. Use Remove to clear it.</p>
+<div class="row"><label>IB1 Roster workbook <input type="file" id="pf" accept=".xlsx,.xlsm"></label><button id="pload">Load roster</button><button class="alt" id="pclear" hidden>Remove from this device</button></div><div class="muted" id="pstat"></div></section>
+<div id="t-emp" hidden><section class="noprint"><div class="row"><input id="empq" placeholder="Search name, ID or position"><select id="emp" style="max-width:420px"></select><label>12 months ending <input type="date" id="empend"></label><button class="alt" id="emprint">Print / save as PDF</button></div></section><section id="empout"></section></div>
+<div id="t-fut" hidden><section class="noprint"><div class="row"><label>From <input type="date" id="fstart"></label><label>To <input type="date" id="fend"></label><label>Department <select id="fdept"><option value="">All departments</option></select></label><label>Highlight days with at least <input type="number" id="fthr" min="0" style="width:70px" value="0"> off</label></div>
+<div class="row"><label><input type="checkbox" id="fpl" checked> Planned leave</label><label><input type="checkbox" id="fun" checked> Unplanned leave</label><label><input type="checkbox" id="femp" checked> Employees only</label><button class="alt" id="fprint">Print / save as PDF</button></div></section><section id="futout"></section></div>
 
 <section id="backup" class="noprint"><h2>Backup</h2>
 <div class="row"><button class="alt" id="bk">Back up to OneDrive</button><label>Restore a backup <input type="file" id="restore" accept=".gz,.json"></label></div>
@@ -185,6 +196,28 @@ function analyse(roster,manning,opt){
 function total(m,gs){let r=0,f=0;for(const g of gs)for(let d=0;d<7;d++)for(const s of'DN'){const c=m.cells[g+'|'+d+'|'+s];if(c){r+=c.req;f+=c.filled;}}return{r,f};}
 function gapsByRole(m,gs){const o={};for(const g of gs)for(let d=0;d<7;d++)for(const s of'DN'){const c=m.cells[g+'|'+d+'|'+s];if(!c)continue;for(const r in c.roles){const x=c.roles[r];if(x.req>x.av)o[r]=(o[r]||0)+x.req-x.av;}}return Object.entries(o).sort((a,b)=>b[1]-a[1]);}
 
+/* --- people (names and IDs). Used only by the two leave reports; kept on this device, never uploaded. --- */
+function parsePeople(X,wb){
+  const ws=wb.Sheets['IB1 Roster'];if(!ws)throw new Error('There is no sheet called "IB1 Roster" in that workbook.');
+  const a=sheetGrid(X,ws),h=a[3]||[],dc=[];for(let i=9;i<h.length;i++)if(h[i]!=null&&h[i]!=='')dc.push(i);
+  if(!dc.length)throw new Error('The roster has no date columns in row 4.');
+  const start=cellDate(h[dc[0]]);if(isNaN(start))throw new Error('Could not read the first roster date in row 4.');
+  const out=[],t=v=>v==null?'':String(v).trim();
+  for(let r=4;r<a.length;r++){const x=a[r];if(x&&t(x[4])==='Type'&&t(x[5])==='Position')break;
+    if(!x||!(t(x[2])||t(x[3]))||!t(x[8]))continue;
+    out.push({id:t(x[0]),name:(t(x[3])+', '+t(x[2])).replace(/^, |, $/g,''),type:t(x[4]),position:t(x[5]).replace(/^CMW\s+-\s+/,''),dept:t(x[6]),unit:t(x[7]),crew:t(x[8]),codes:dc.map(i=>x[i]==null||x[i]===''?'':String(x[i]).trim().toUpperCase()).join(',')});}
+  return{start:iso(start),days:dc.length,people:out};}
+
+/* --- leave groups for the employee report --- */
+const WORKED=['DS','NS','SU'];
+const LGROUPS=[ // [name, colour, text colour, codes]
+ ['Worked','#4caf7a','#fff',['DS','NS','SU']],['Overtime','#00804a','#fff',['OT']],['Light duties','#9ad3a8','#1d2733',['LD']],
+ ['Rostered day off','#e8edf2','#5d6b7a',['RDO']],['Public holiday','#7a5cc7','#fff',['PH']],['Annual leave','#4f8fe6','#fff',['AL']],
+ ['Sick / carer’s','#e05a5a','#fff',['SL','CL']],['Long service','#2a6f97','#fff',['LSL']],['Injury / Work Cover','#e8802b','#fff',['WC','NWR']],
+ ['Training','#2aa6a0','#fff',['TL','MR']],['Other / unpaid','#9aa5b1','#fff',null],['Not employed','#333','#fff',['END']]];
+const lgroup=c=>{if(!c)return null;for(const g of LGROUPS)if(g[3]&&g[3].includes(c))return g;return LGROUPS[10];};
+const NOTAWAY=['DS','NS','OT','SU','LD','RDO','PH','END','ARGO','V','IND','INDUC',''];
+
 /* ===== page ===== */
 const URL_='https://wdbtaxrkuflttpmjsbio.supabase.co', SB_KEY='sb_publishable_KLD_TY9p-UfYlIbC0EP1RQ_1a7c8Gss';
 const db=supabase.createClient(URL_,SB_KEY,{auth:{storageKey:'manning-sb-auth-v1',detectSessionInUrl:false}});
@@ -302,7 +335,7 @@ $('prev').onclick=()=>redraw(st.start-7*DAY);$('next').onclick=()=>redraw(st.sta
 $('today').onclick=()=>{const n=new Date();redraw(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()))};
 $('su').onchange=()=>{st.su=$('su').checked;render()};$('ld').onchange=()=>{st.ld=$('ld').checked;render()};
 $('view').onchange=()=>{st.view=$('view').value;st.sel=null;render()};
-$('print').onclick=()=>{const was=[...document.querySelectorAll('details')].map(d=>[d,d.open]);was.forEach(([d])=>d.open=true);window.print();was.forEach(([d,o])=>d.open=o)};
+$('print').onclick=()=>{pageStyle('');const was=[...document.querySelectorAll('details')].map(d=>[d,d.open]);was.forEach(([d])=>d.open=true);window.print();was.forEach(([d,o])=>d.open=o)};
 
 /* ---- data sets (Supabase, own rows only) ---- */
 async function loadList(keep){sets=must(await db.from('ib_manning_sets').select('id,label,roster_from,created_at').order('created_at',{ascending:false}));
@@ -366,5 +399,94 @@ async function session(s){user=s?.user||null;$('login').hidden=!!user;$('app').h
 $('lf').onsubmit=e=>{e.preventDefault();run(async()=>{const d=must(await db.auth.signInWithPassword({email:$('email').value,password:$('pw').value}));$('pw').value='';say('');setTimeout(()=>session(d.session),0)})};
 $('out').onclick=async()=>{await db.auth.signOut();location.reload()};
 db.auth.getSession().then(r=>session(r.data.session));
+
+/* ===== employee leave report and future leave report ===== */
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('manning-tool-local',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const idbGet=async k=>{const d=await idb();return new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})};
+const idbSet=async(k,v)=>{const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})};
+const idbDel=async k=>{const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').delete(k);t.oncomplete=res;t.onerror=()=>rej(t.error)})};
+let PP=null; // {start,days,people:[{...,c:[codes]}]}
+const todayT=()=>{const n=new Date();return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())};
+function prep(d){d.people.forEach(p=>p.c=p.codes.split(','));d.t0=parseD(d.start);d.t1=d.t0+(d.days-1)*DAY;return d}
+async function loadPeople(){try{const d=await idbGet('people');PP=d?prep(d):null}catch(e){PP=null}showPeople();}
+function showPeople(){$('pstat').textContent=PP?PP.people.length+' people on the roster, '+fmt(PP.t0,{day:'numeric',month:'short',year:'numeric'})+' to '+fmt(PP.t1,{day:'numeric',month:'short',year:'numeric'})+'. Stored on this device only.':'No roster loaded on this device yet.';
+  $('pclear').hidden=!PP;renderEmpList();drawEmp();drawFut();}
+$('pload').onclick=()=>run(async()=>{const f=$('pf').files[0];if(!f)throw new Error('Choose the IB1 Roster workbook first.');
+  say('Reading the roster…');const d=parsePeople(XLSX,await readWb(f,['IB1 Roster']));await idbSet('people',d);PP=prep(d);$('pf').value='';showPeople();say('Roster loaded on this device: '+d.people.length+' people.')});
+$('pclear').onclick=()=>run(async()=>{if(!confirm('Remove the roster with names from this device?'))return;await idbDel('people');PP=null;showPeople();say('Removed.')});
+function tab(t){for(const k of['manning','emp','fut']){$('t-'+k).hidden=k!==t;document.querySelector('[data-t="'+k+'"]').classList.toggle('on',k===t)}
+  $('people').hidden=t==='manning';if(t==='manning')render();else{drawEmp();drawFut()}}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+const pageStyle=css=>{let s=$('pg');if(!s){s=document.createElement('style');s.id='pg';document.head.append(s)}s.textContent=css};
+
+/* ---- employee 12-month report ---- */
+const eq={emp:-1,end:null};
+function renderEmpList(){const q=($('empq').value||'').toLowerCase();if(!PP){$('emp').innerHTML='';return}
+  const keep=$('emp').value;const list=PP.people.map((p,i)=>[p,i]).filter(([p])=>!q||(p.name+' '+p.id+' '+p.position).toLowerCase().includes(q)).sort((a,b)=>a[0].name.localeCompare(b[0].name)).slice(0,300);
+  $('emp').innerHTML=list.map(([p,i])=>'<option value="'+i+'">'+esc(p.name+' — '+p.position+' ('+p.crew+')')+'</option>').join('');
+  if(keep&&list.some(([,i])=>String(i)===keep))$('emp').value=keep;}
+$('empq').oninput=()=>{renderEmpList();drawEmp()};$('emp').onchange=drawEmp;$('empend').onchange=drawEmp;
+$('emprint').onclick=()=>{pageStyle('@page{size:A4 portrait;margin:8mm}');window.print()};
+function drawEmp(){const box=$('empout');if(!PP){box.innerHTML='<p class="muted">Load the IB1 Roster above to use this report.</p>';return}
+  const sel=$('emp').value;if(sel===''||sel==null){box.innerHTML='<p class="muted">No one matches that search.</p>';return}
+  const p=PP.people[+sel];let E=$('empend').value?parseD($('empend').value):Math.min(todayT(),PP.t1);E=Math.min(Math.max(E,PP.t0),PP.t1);
+  $('empend').value=iso(E);const S=E-364*DAY;
+  const S0=Math.max(S,PP.t0);let w0=S0-((new Date(S0).getUTCDay()-3+7)%7)*DAY;
+  const code=t=>{const i=Math.round((t-PP.t0)/DAY);return i<0||i>=PP.days?undefined:p.c[i]};
+  const inWin=t=>t>=S&&t<=E;
+  const cnt={},stat={worked:0,ot:0,wk:0,run:0,runS:0,runE:0,sick:0,away:0,rost:0};let run=0,runS=0,prevSick=false;
+  const L=[],H=[];
+  for(let wk=w0;wk<=E;wk+=7*DAY){let l='<tr><th class="l">'+fmt(wk,{day:'numeric',month:'short',year:'2-digit'})+'</th>',h=l;
+    for(let k=0;k<7;k++){const t=wk+k*DAY,c=inWin(t)?code(t):undefined;
+      if(c===undefined||c===''){const dim=inWin(t)?'':'';l+='<td class="na">'+(c===''?'':'')+'</td>';h+='<td class="na"></td>';
+        if(c==='')run=0;continue}
+      const g=lgroup(c);cnt[g[0]]=(cnt[g[0]]||0)+1;
+      l+='<td class="c" title="'+esc(meaning(c))+'" style="--t:'+g[1]+';background:'+g[1]+';color:'+g[2]+';border-color:'+g[1]+'">'+esc(c)+'</td>';
+      const wkd=WORKED.includes(c)||c==='OT'||c==='LD';
+      h+=wkd?'<td class="c" style="background:'+(c==='OT'?'#00804a':'#4caf7a')+';color:#fff;border-color:transparent">12</td>':'<td class="na"></td>';
+      if(wkd){stat.worked++;if(c==='OT')stat.ot++;const d=new Date(t).getUTCDay();if(d===0||d===6)stat.wk++;if(!run)runS=t;run++;if(run>stat.run){stat.run=run;stat.runS=runS;stat.runE=t}}else run=0;
+      const sk=c==='SL'||c==='CL';if(sk&&!prevSick)stat.sick++;prevSick=sk;
+      if(!['RDO','PH','END','ARGO','V','IND','INDUC'].includes(c)){stat.rost++;if(!wkd)stat.away++}}
+    L.push(l+'</tr>');H.push(h+'</tr>');}
+  const days=Object.values(cnt).reduce((a,b)=>a+b,0)||1,dh='<tr><th class="l">Week from</th>'+['Wed','Thu','Fri','Sat','Sun','Mon','Tue'].map(d=>'<th>'+d+'</th>').join('')+'</tr>';
+  const key=LGROUPS.filter(g=>cnt[g[0]]).map(g=>'<span><b style="--t:'+g[1]+'"></b>'+esc(g[0])+' '+cnt[g[0]]+'</span>').join('');
+  const bars=LGROUPS.filter(g=>cnt[g[0]]).map(g=>'<div class="brow"><span>'+esc(g[0])+'</span><div><div style="height:12px;border-radius:3px;background:'+g[1]+';width:'+cnt[g[0]]/days*100+'%"></div></div><span>'+cnt[g[0]]+' · '+Math.round(cnt[g[0]]/days*100)+'%</span></div>').join('');
+  const st=(k,v)=>'<tr><td class="l">'+k+'</td><td><strong>'+v+'</strong></td></tr>',df=t=>fmt(t,{day:'numeric',month:'short'});
+  box.innerHTML='<div id="emprep"><h1 style="margin:0;font-weight:500">'+esc(p.name)+'</h1><div class="muted">'+esc([p.position,p.dept,p.unit,p.crew+' crew',p.type,p.id?'ID '+p.id:''].filter(Boolean).join(' · '))+'</div>'+
+   '<div class="muted">12 months to '+fmt(E,{weekday:'short',day:'numeric',month:'long',year:'numeric'})+(S<PP.t0?' (the roster starts '+fmt(PP.t0,{day:'numeric',month:'short',year:'numeric'})+', so earlier days are blank)':'')+'. Weeks run Wednesday to Tuesday.</div>'+
+   '<div class="key" style="margin-top:8px">'+key+'</div><div class="cols2"><div><h3>Roster codes</h3><table class="emp">'+dh+L.join('')+'</table></div><div><h3>Hours worked (12 per shift, from the roster)</h3><table class="emp">'+dh+H.join('')+'</table></div></div>'+
+   '<div class="cols"><div class="card"><h3 style="margin-top:0">Days by group</h3>'+bars+'</div><div class="card"><h3 style="margin-top:0">Statistics</h3><table>'+
+   st('Shifts worked (incl. OT, SU, light duties)',stat.worked)+st('Overtime shifts',stat.ot)+st('Hours (12 per shift)',(stat.worked*12).toLocaleString('en-AU'))+st('Weekend days worked',stat.wk)+
+   st('Longest run worked',stat.run?stat.run+' days ('+df(stat.runS)+' – '+df(stat.runE)+')':'—')+st('Sick / carer’s occasions',stat.sick)+st('Attendance rate',stat.rost?Math.round((stat.rost-stat.away)/stat.rost*1000)/10+'%':'—')+'</table>'+
+   '<p class="muted">Attendance = shifts worked ÷ (shifts worked + days away on leave or injury). RDO, public holidays and days not employed are left out. Hours are a flat 12 per shift, not timesheet or gate-swipe hours. Codes missing from the roster key show as Other / unpaid.</p></div></div>'+
+   '<p class="muted">CONFIDENTIAL – personal information. Source: IB1 Roster.</p></div>';}
+
+/* ---- future leave ---- */
+['fstart','fend','fthr','fdept','femp'].forEach(i=>$(i).onchange=drawFut);$('fprint').onclick=()=>{pageStyle('@page{size:A4 landscape;margin:8mm}');window.print()};
+['fpl','fun'].forEach(i=>$(i).onchange=drawFut);
+function drawFut(){const box=$('futout');if(!PP){box.innerHTML='<p class="muted">Load the IB1 Roster above to use this report.</p>';return}
+  if(!$('fstart').value){const s=Math.min(Math.max(todayT(),PP.t0),PP.t1);$('fstart').value=iso(s);$('fend').value=iso(Math.min(s+27*DAY,PP.t1))}
+  let a=parseD($('fstart').value),b=parseD($('fend').value);a=Math.min(Math.max(a,PP.t0),PP.t1);b=Math.min(Math.max(b,a),PP.t1);$('fstart').value=iso(a);$('fend').value=iso(b);
+  const depts=[...new Set(PP.people.map(p=>p.dept))].sort();if($('fdept').options.length!==depts.length+1){const k=$('fdept').value;$('fdept').innerHTML='<option value="">All departments</option>'+depts.map(d=>'<option>'+esc(d)+'</option>').join('');$('fdept').value=k}
+  const dep=$('fdept').value,emp=$('femp').checked,pl=$('fpl').checked,un=$('fun').checked,thr=+$('fthr').value||0;
+  const ppl=PP.people.filter(p=>(!dep||p.dept===dep)&&(!emp||/^employee/i.test(p.type)));
+  const typeOk=c=>{const k=KEY[c]&&KEY[c][1];return k==='P'?pl:k==='U'?un:(pl||un)};
+  const rows=[],codes={},dcount={};let peak=0,peakT=0,sum=0,over=0;
+  for(let t=a;t<=b;t+=DAY){const i=Math.round((t-PP.t0)/DAY),by={},byD={};let off=0,work=0;
+    for(const p of ppl){const c=p.c[i];if(!c)continue;if(['DS','NS','OT','SU','LD'].includes(c))work++;
+      if(!NOTAWAY.includes(c)&&typeOk(c)){off++;by[c]=(by[c]||0)+1;codes[c]=(codes[c]||0)+1;byD[p.dept]=(byD[p.dept]||0)+1;dcount[p.dept]=(dcount[p.dept]||0)+1}}
+    rows.push({t,off,work,by,byD});sum+=off;if(off>peak){peak=off;peakT=t}if(thr&&off>=thr)over++;}
+  const cl=Object.keys(codes).sort((x,y)=>codes[y]-codes[x]),dl=Object.keys(dcount).sort((x,y)=>dcount[y]-dcount[x]);
+  const f=t=>fmt(t,{weekday:'short',day:'numeric',month:'short'});
+  const head='<tr><th class="l">Date</th><th class="l" style="min-width:230px">People off</th><th>Working</th>'+cl.map(c=>'<th title="'+esc(meaning(c))+'">'+esc(c)+'</th>').join('')+'<th class="gap"></th>'+dl.map(d=>'<th>'+esc(d)+'</th>').join('')+'</tr>';
+  const body=rows.map(r=>{const hot=thr&&r.off>=thr,we=[0,6].includes(new Date(r.t).getUTCDay());
+    return '<tr'+(we?' style="opacity:.8"':'')+'><td class="l"><strong>'+f(r.t)+'</strong></td><td class="l"><div style="display:flex;align-items:center;gap:6px"><div style="height:14px;border-radius:3px;background:'+(hot?'#d64545':'#4f8fe6')+';width:'+(peak?r.off/peak*180:0)+'px"></div><strong>'+r.off+'</strong></div></td><td>'+r.work+'</td>'+
+      cl.map(c=>r.by[c]?tc('#8a9bb0',r.by[c]):na('·')).join('')+'<td class="gap"></td>'+dl.map(d=>r.byD[d]?tc('#8a9bb0',r.byD[d]):na('·')).join('')+'</tr>';}).join('');
+  box.innerHTML='<div id="futrep"><h1 style="margin:0;font-weight:500">Future leave — people off each day</h1><div class="muted">'+fmt(a,{day:'numeric',month:'long',year:'numeric'})+' to '+fmt(b,{day:'numeric',month:'long',year:'numeric'})+' · '+(dep||'All departments')+' · '+(emp?'employees only':'employees and contractor coverage')+' · from the IB1 Roster</div>'+
+   '<div class="tiles" style="margin:10px 0"><div class="tile" style="--t:#d64545"><div class="muted">Peak day</div><div class="big">'+peak+'</div><div class="muted">'+(peak?f(peakT):'—')+'</div></div><div class="tile" style="--t:#4f8fe6"><div class="muted">Average per day</div><div class="big">'+(rows.length?(sum/rows.length).toFixed(1):0)+'</div><div class="muted">over '+rows.length+' days</div></div>'+
+   (thr?'<div class="tile" style="--t:#e0a82e"><div class="muted">Days with '+thr+' or more off</div><div class="big">'+over+'</div></div>':'')+'<div class="tile" style="--t:#8a9bb0"><div class="muted">People in this view</div><div class="big">'+ppl.length+'</div></div></div>'+
+   '<div class="muted">“Off” counts anyone on leave, injury or other away codes (not RDO, public holidays, light duties or step-ups). Leave codes are in the roster key; planned = AL, LSL, PL, TL etc, unplanned = SL, CL, WC etc. Leave is only as accurate as what has been entered on the roster so far, so far-future days will look light.</div>'+
+   '<div class="scroll"><table><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div><p class="muted">CONFIDENTIAL – roster data.</p></div>';}
+loadPeople();
 
 </script></body></html>

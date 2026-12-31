@@ -84,7 +84,7 @@ details{border:1px solid #d8dee8;border-radius:6px;margin:6px 0;padding:6px 10px
 <div id="a_status" style="white-space:pre-line;font-size:12px;margin-top:8px"></div>
 <button class="alt" id="a_excel">Export data to Excel</button><button class="alt" id="a_backup">Back up data set (file)</button></div>
 </aside><div id="a_page"></div></div>
-<details class="noprint"><summary>Data set contents and load history</summary><table id="a_stats"></table><table><thead><tr><th>Loaded</th><th>File</th><th>Type</th><th>People</th><th>Dates in file</th><th>New</th><th>Updated</th></tr></thead><tbody id="a_log"></tbody></table></details></div>
+<details class="noprint" open style="width:100%"><summary><b>Data history</b> - what is held and every file loaded</summary><table id="a_stats"></table><table><thead><tr><th>Loaded</th><th>File</th><th>Type</th><th>People</th><th>Dates in file</th><th>New</th><th>Updated</th></tr></thead><tbody id="a_log"></tbody></table></details></div>
 <div id="t-fut" hidden><section class="noprint"><div class="row"><label>From <input type="date" id="fstart"></label><label>To <input type="date" id="fend"></label><label>Department <select id="fdept"><option value="">All departments</option></select></label><label>Highlight days with at least <input type="number" id="fthr" min="0" style="width:70px" value="0"> off</label></div>
 <div class="row"><label><input type="checkbox" id="fpl" checked> Planned leave</label><label><input type="checkbox" id="fun" checked> Unplanned leave</label><label><input type="checkbox" id="femp" checked> Employees only</label><button class="alt" id="fprint">Print / save as PDF</button></div></section><section id="futout"></section></div>
 
@@ -1074,9 +1074,15 @@ function setPeriod(v) {
   $('a_from').value = Core.iso(a); $('a_to').value = Core.iso(b);
 }
 function dataPanel() {
-  const n = o => Object.keys(o).length, span = o => { let a = Infinity, b = -Infinity; for (const k in o) for (const d in o[k]) { a = Math.min(a,+d); b = Math.max(b,+d); } return a <= b ? `${Core.fmt(a,true)} to ${Core.fmt(b,true)}` : 'none'; };
-  $('a_stats').innerHTML = [['Payroll',db.payroll],['Gate swipes',db.swipes],['Roster (planned leave)',db.plan]].map(([k,o]) => `<tr><th>${k}</th><td>${n(o)} people</td><td>${span(o)}</td></tr>`).join('');
-  $('a_log').innerHTML = db.log.slice().reverse().map(l => `<tr><td>${new Date(l.when).toLocaleString('en-AU',{dateStyle:'short',timeStyle:'short'})}</td><td>${esc(l.file)}</td><td>${l.type}</td><td>${l.people}</td><td>${l.from?Core.fmt(l.from,true)+' – '+Core.fmt(l.to,true):''}</td><td>${l.added}</td><td>${l.changed}</td></tr>`).join('');
+  const n = o => Object.keys(o).length;
+  const span = o => { let a = Infinity, b = -Infinity; for (const k in o) for (const d in o[k]) { a = Math.min(a,+d); b = Math.max(b,+d); } return a <= b ? [a,b] : null; };
+  const when = t => new Date(t).toLocaleString('en-AU',{dateStyle:'medium',timeStyle:'short'});
+  const rows = [['Leave history (payroll / Pulse)','Payroll',db.payroll],['Hours history (gate swipes)','Gate swipes',db.swipes],['Roster (planned leave)','Roster (planned leave)',db.plan]];
+  $('a_stats').innerHTML = '<thead><tr><th>Data</th><th>People</th><th>First date</th><th>Last date held</th><th>Days behind today</th><th>Last loaded</th><th>File</th></tr></thead><tbody>' + rows.map(([k,type,o]) => {
+    const sp = span(o), l = db.log.filter(x => x.type === type).pop();
+    const behind = sp && type !== 'Roster (planned leave)' ? Math.max(0, Math.round(TODAY - sp[1])) : '';
+    return `<tr><th>${k}</th><td>${n(o)}</td><td>${sp ? Core.fmt(sp[0],true) : '–'}</td><td><b>${sp ? Core.fmt(sp[1],true) : 'none'}</b></td><td>${behind}</td><td>${l ? when(l.when) : '–'}</td><td>${l ? esc(l.file) : ''}</td></tr>`; }).join('') + '</tbody>';
+  $('a_log').innerHTML = db.log.slice().reverse().map(l => `<tr><td>${when(l.when)}</td><td>${esc(l.file)}</td><td>${l.type}</td><td>${l.people}</td><td>${l.from?Core.fmt(l.from,true)+' – '+Core.fmt(l.to,true):''}</td><td>${l.added}</td><td>${l.changed}</td></tr>`).join('') || '<tr><td colspan="7">No files loaded yet.</td></tr>';
 }
 function refresh() { fillEmployees(); dataPanel(); render(); }
 

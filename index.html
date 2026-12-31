@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Manning Analysis Tool</title>
-<link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#1f4e79">
+<link rel="icon" type="image/png" href="favicon-64.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#1f4e79">
 <style>
 body{font:14px/1.45 system-ui,sans-serif;margin:0;background:#f4f6f9;color:#1d2733;font-variant-numeric:tabular-nums}
 header{background:#1f4e79;color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center}
@@ -42,7 +42,7 @@ details{border:1px solid #d8dee8;border-radius:6px;margin:6px 0;padding:6px 10px
 [hidden]{display:none!important}
 @media print{.sheet{width:210mm;height:296mm;margin:0;box-shadow:none;overflow:hidden;break-after:page}.sheet:last-child{break-after:auto}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}#a_page{width:210mm}header,#status,.noprint,#login,#data,#backup,#people,.tabs{display:none!important}body{background:#fff}section{border:0;padding:0}main{max-width:none}details{break-inside:avoid}}
 </style></head><body>
-<header><b>Manning Analysis Tool</b><button class="alt" id="out" hidden>Sign out</button></header>
+<header><b style="display:flex;align-items:center;gap:10px"><img src="icon-64.png" alt="" width="34" height="34" style="border-radius:8px">Manning Analysis Tool</b><button class="alt" id="out" hidden>Sign out</button></header>
 <div id="status" hidden></div>
 <main>
 <section id="login"><h2>Sign in</h2>
@@ -402,8 +402,9 @@ const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.g
 async function backup(){
   await token();note('Backing up...');
   const all=must(await db.from('ib_manning_sets').select('*'));
-  await put(`${BACKUP}/manning-backup-${stamp()}.json.gz`,await gz(new Blob([JSON.stringify({app:'manning-analysis-tool',version:1,made:new Date().toISOString(),sets:all})]),'in'));
-  note(`Backed up ${all.length} data set(s) to OneDrive.`);}
+  const people=must(await db.from('ib_roster_people').select('*')),attendance=must(await db.from('ib_attendance').select('*'));
+  await put(`${BACKUP}/manning-backup-${stamp()}.json.gz`,await gz(new Blob([JSON.stringify({app:'manning-analysis-tool',version:2,made:new Date().toISOString(),sets:all,people,attendance})]),'in'));
+  note(`Backed up ${all.length} data set(s), ${people.length?'the named roster':'no named roster'} and ${attendance.length?'the attendance data':'no attendance data'} to OneDrive.`);}
 async function autoBackup(){if(!account)return;try{await backup()}catch(e){note('Saved, but the OneDrive backup failed: '+e.message,true)}}
 $('bk').onclick=()=>run(async()=>{try{await backup()}catch(e){note('Backup failed: '+e.message,true)}});
 $('restore').onchange=()=>run(async()=>{
@@ -412,7 +413,12 @@ $('restore').onchange=()=>run(async()=>{
   const have=new Set(sets.map(s=>s.id)),add=d.sets.filter(r=>!have.has(r.id));
   if(!confirm(`Add ${add.length} data set(s) missing from the database? Nothing existing is changed.`)){$('restore').value='';return}
   for(const r of add){const row={...r};delete row.user_id;must(await db.from('ib_manning_sets').insert(row));}
-  $('restore').value='';await loadList($('sets').value||undefined);note(`Restored ${add.length} data set(s).`)});
+  let extra='';
+  const hp=must(await db.from('ib_roster_people').select('user_id'));
+  if(!hp.length&&d.people?.length){const row={...d.people[0]};delete row.user_id;must(await db.from('ib_roster_people').upsert(row));extra+=' Named roster restored.'}
+  const ha=must(await db.from('ib_attendance').select('part'));
+  if(!ha.length&&d.attendance?.length){must(await db.from('ib_attendance').upsert(d.attendance.map(r=>{const o={...r};delete o.user_id;return o})));extra+=' Attendance data restored (reload the page to see it).'}
+  $('restore').value='';await loadList($('sets').value||undefined);note(`Restored ${add.length} data set(s).${extra}`)});
 
 async function session(s){user=s?.user||null;$('login').hidden=!!user;$('app').hidden=!user;$('out').hidden=!user;if(user)await run(async()=>{await loadList();await msStart();await loadPeople();await attInit()})}
 $('lf').onsubmit=e=>{e.preventDefault();run(async()=>{const d=must(await db.auth.signInWithPassword({email:$('email').value,password:$('pw').value}));$('pw').value='';say('');setTimeout(()=>session(d.session),0)})};

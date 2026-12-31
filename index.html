@@ -73,7 +73,8 @@ th.vh{vertical-align:bottom;width:40px;min-width:40px;padding:2px 0}th.vh div{wr
 <div id="t-emp" hidden><div id="a_wrap" class="attwrap"><aside class="noprint" id="a_side">
 <div class="card"><h2>Report</h2>
 <label for="a_find">Find (name, crew, position)</label><input type="search" id="a_find">
-<label for="a_emp">Employee</label><select id="a_emp"></select>
+<label><input type="checkbox" id="a_onlypay" checked> Only employees with leave (payroll) data</label>
+<label for="a_emp">Employee</label><select id="a_emp"></select><div class="muted" id="a_empcount" style="font-size:12px"></div>
 <label for="a_preset">Period</label><select id="a_preset"><option value="12">Last 12 months</option><option value="6">Last 6 months</option><option value="3">Last 3 months</option><option value="month">This month</option><option value="ytd">This calendar year</option><option value="fy">This financial year</option><option value="custom">Custom</option></select>
 <div class="two"><div><label for="a_from">From</label><input type="date" id="a_from"></div><div><label for="a_to">To</label><input type="date" id="a_to"></div></div>
 <label><input type="checkbox" id="a_hl" checked> Red border on missing data</label>
@@ -1045,8 +1046,11 @@ function fillEmployees() {
   const q = $('a_find').value.trim().toLowerCase(), keep = $('a_emp').value || localStorage.getItem('ib-emp');
   const match = dir.filter(e => !q || `${e.last}, ${e.first} ${e.id} ${e.crew} ${e.position}`.toLowerCase().includes(q));
   const opt = e => `<option value="${esc(e.id)}">${esc(e.last)}, ${esc(e.first)}${e.crew?' – '+esc(e.crew):''}</option>`;
-  $('a_emp').innerHTML = match.filter(e => e.hasData).map(opt).join('');
-  if (match.some(e => e.hasData && e.id === keep)) $('a_emp').value = keep;
+  const onlyPay = $('a_onlypay').checked, ok = e => e.hasData && (!onlyPay || (db.payroll[e.id] && Object.keys(db.payroll[e.id]).length));
+  const shown = match.filter(ok);
+  $('a_emp').innerHTML = shown.map(opt).join('');
+  $('a_empcount').textContent = `${shown.length} employee${shown.length===1?'':'s'} listed`;
+  if (shown.some(e => e.id === keep)) $('a_emp').value = keep;
 }
 function render() {
   const emp = current();
@@ -1137,6 +1141,7 @@ window.attInit = async function() {
   dataPanel(); render();
   if (window.__attBound) return; window.__attBound = true;
   $('a_emp').onchange = $('a_hl').onchange = $('a_plan').onchange = $('a_ana').onchange = render;
+  $('a_onlypay').onchange = () => { fillEmployees(); render(); };
   $('a_find').oninput = () => { fillEmployees(); render(); };
   $('a_preset').onchange = () => { setPeriod($('a_preset').value); render(); };
   $('a_from').onchange = $('a_to').onchange = () => { $('a_preset').value = 'custom'; render(); };

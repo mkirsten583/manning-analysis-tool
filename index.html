@@ -208,12 +208,13 @@ const tag=(n,a,b)=>'<'+n+(a?' '+a:'')+'>'+b+'</'+n+'>';
 /* ---- sections: each returns an HTML string ---- */
 function dayHead(first){return '<thead><tr><th class="l" rowspan="2">'+esc(first)+'</th>'+days().map(t=>'<th colspan="2">'+fmt(t,{weekday:'short',day:'numeric',month:'short'})+'</th>').join('')+'</tr><tr>'+days().map(()=>'<th>D</th><th>N</th>').join('')+'</tr></thead>';}
 const cover=c=>tc(colour(c.filled/c.req),c.filled+'/'+c.req+'<small>'+(c.filled<c.req?'−'+(c.req-c.filled):'✓')+'</small>');
-function grid(m,gs){let b='';
+function grid(m,gs,withTotal){let b='';
   for(const g of gs){b+='<tr><td class="l">'+esc(g)+'</td>';
     for(let d=0;d<7;d++)for(const s of'DN'){const c=m.cells[g+'|'+d+'|'+s];
       if(c&&c.req){const sel=st.sel&&st.sel.g===g&&st.sel.d===d&&st.sel.s===s;b+=cover(c).replace('<td class="c"','<td class="c click'+(sel?' sel':'')+'" data-g="'+esc(g)+'" data-d="'+d+'" data-s="'+s+'"');}
       else b+=na('·');}
     b+='</tr>';}
+  if(withTotal){b+='<tr><td class="l"><strong>Department total</strong></td>';for(let d=0;d<7;d++)for(const s of'DN'){const t={req:0,filled:0};gs.forEach(g=>{const c=m.cells[g+'|'+d+'|'+s];if(c){t.req+=c.req;t.filled+=c.filled}});b+=t.req?cover(t):na('·');}b+='</tr>';}
   return '<div class="scroll"><table>'+dayHead('Unit / group')+'<tbody>'+b+'</tbody></table></div>';}
 function headline(m,gs,label){const s=days(),f=t=>fmt(t,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
   const a=total(m,FOCUS.dev),b=total(m,FOCUS.lw);
@@ -273,7 +274,7 @@ function render(){if(!cur){$('rep').hidden=true;return}$('rep').hidden=false;con
   h+=headline(m,st.view)+tiles(m,items)+keyBar([['#2e9e5b','Fully filled'],['#e0a82e',FAIR*100+'% to under '+GOOD*100+'%'],['#d64545','Under '+FAIR*100+'%']]);
   h+=sec('erz','ERZ cover — Lead, Development Assist, Maingate, Mains, Longwall and Outbye',erz(m),'One ERZ controller required in Maingate, Mains and Longwall on every rostered shift. Outbye shows ERZ controllers available / required. Lead ERZ shows ✕ when none is available; Development Assist ERZ shows ✓ when one is available (not on the manning sheet, so a blank is not counted as a gap).');
   h+=sec('eng','Shift engineers',eng(m),'✓ at least one available on that shift, ✕ none available. Shift engineers are not on the manning sheet.');
-  h+=sec('dev','Development',grid(m,DEVG),'Each cell is positions filled / required for that shift (D = day, N = night). Click a cell to see the positions.');
+  h+=sec('dev','Development',grid(m,DEVG,true),'Each cell is positions filled / required for that shift (D = day, N = night). Click a cell to see the positions.');
   if(!dev)h+=sec('lw','Longwall',grid(m,FOCUS.lw));
   h+=detail(m);
   h+=sec('gaps',dev?'Development: where the gaps are':'Development and Longwall: where the gaps are',gaps(m,(dev?DEVG.map(g=>[g,[g]]):[...DEVG.map(g=>[g,[g]]),...FOCUS.lw.map(g=>[g,[g]])])),'Position-shifts short over the seven days (one position missing for one shift = 1).');
